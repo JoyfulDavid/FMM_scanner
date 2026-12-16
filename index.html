@@ -175,6 +175,8 @@
       box-shadow: 0 4px 16px rgba(0,0,0,0.4);
     }
   </style>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body>
   <header>
@@ -190,6 +192,7 @@
       <div class="card">
         <div class="row between">
           <h2>현재 활성 스냅샷</h2>
+          <button id="installAppBtn" class="primary hidden" onclick="triggerInstallPrompt()">📲 앱 설치</button>
           <button class="primary" onclick="createNewSnapshot()">+ 새 스냅샷</button>
         </div>
         <div class="grid-2" style="margin-bottom:10px;">
@@ -1237,6 +1240,28 @@
         } catch (e) {}
       }
     });
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) btn.classList.remove('hidden');
+    });
+    async function triggerInstallPrompt() {
+      if (!deferredInstallPrompt) {
+        showToast('브라우저 메뉴(⋮)에서 "홈 화면에 추가 / 앱 설치"를 눌러주세요');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      document.getElementById('installAppBtn')?.classList.add('hidden');
+    }
+    window.addEventListener('appinstalled', () => {
+      showToast('FMM27 선수 스캐너가 설치되었습니다!');
+    });
+
   </script>
 </body>
 </html>

@@ -1,5 +1,11 @@
-const CACHE_NAME = 'fmm27-scanner-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const CACHE_NAME = 'fmm27-scanner-v2';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -20,7 +26,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Web Share Target POST 수신 (갤러리에서 공유로 보낸 사진 캐시 저장 후 리다이렉트)
   if (event.request.method === 'POST' && url.searchParams.get('share-target') === '1') {
     event.respondWith((async () => {
       try {
@@ -47,7 +52,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 정적 파일 캐시 우선 + 네트워크 폴백
   if (event.request.method === 'GET') {
     event.respondWith(
       caches.match(event.request).then((cached) => {

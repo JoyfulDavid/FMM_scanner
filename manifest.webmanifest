@@ -2,6 +2,7 @@
   "name": "FMM27 선수 스캐너",
   "short_name": "FMM27 스캐너",
   "description": "FMM27 선수 스크린샷에서 능력치·포지션·선호 플레이를 로컬에서 추출하는 서버 없는 PWA",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,15 +11,15 @@
   "theme_color": "#1e293b",
   "icons": [
     {
-      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%231e293b'/%3E%3Ctext x='96' y='118' font-family='sans-serif' font-size='72' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EFM%3C/text%3E%3C/svg%3E",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231e293b'/%3E%3Ctext x='256' y='310' font-family='sans-serif' font-size='190' font-weight='bold' fill='%2338bdf8' text-anchor='middle'%3EFM%3C/text%3E%3C/svg%3E",
+      "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],
