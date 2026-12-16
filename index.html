@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#1e293b" />
+  <title>FMM27 선수 스캐너</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --ok: #22c55e;
+      --warn-bg: rgba(250, 204, 21, 0.16);
+      --warn-border: #eab308;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(30, 41, 59, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 0.98rem; color: var(--primary); }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    button, .btn {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button.primary { background: var(--primary-dark); border-color: var(--primary); color: #fff; }
+    button.ok { background: #15803d; border-color: var(--ok); color: #fff; }
+    button.danger { background: #991b1b; border-color: var(--danger); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    input, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      width: 100%;
+    }
+    .suspect {
+      background: var(--warn-bg) !important;
+      border-color: var(--warn-border) !important;
+    }
+    .nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 62px;
+    }
+    .nav button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.72rem;
+      padding: 6px 2px;
+    }
+    .nav button.active { color: var(--primary); background: rgba(56, 189, 248, 0.08); }
+    .hidden { display: none !important; }
+    .dropzone {
+      border: 2px dashed var(--primary);
+      border-radius: 12px;
+      padding: 24px 14px;
+      text-align: center;
+      background: rgba(56, 189, 248, 0.05);
+      cursor: pointer;
+    }
+    .img-viewer {
+      position: sticky;
+      top: 52px;
+      z-index: 20;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: 250px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .img-viewer img { max-width: 100%; transition: transform 0.15s; transform-origin: top left; }
+    .img-viewer.zoomed img { max-width: none; width: 195%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .attr-cell {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .attr-cell label { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); margin-bottom: 3px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .c-green { background: #22c55e; }
+    .c-blue { background: #3b82f6; }
+    .c-orange { background: #f97316; }
+    .c-red { background: #ef4444; }
+    .c-gray { background: #64748b; }
+    .key-tag { color: #38bdf8; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .pill { padding: 2px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; }
+    .pill-ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .pill-warn { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0284c7;
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      z-index: 60;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚽ FMM27 선수 스캐너 <span class="badge">로컬 전용 · 0원</span></h1>
+    <span id="hdrSnap" style="font-size:0.78rem;color:var(--muted)">스냅샷 로딩 중...</span>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main>
+    <!-- ① 홈 -->
+    <section id="view-home">
+      <div class="card">
+        <div class="row between">
+          <h2>현재 활성 스냅샷</h2>
+          <button class="primary" onclick="createNewSnapshot()">+ 새 스냅샷</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted)">시즌 라벨</label>
+            <input id="snapLabel" onchange="updateSnapshotMeta()" placeholder="예: 2026-27 시작" />
+          </div>
+          <div>
+            <label style="font-size:0.75rem;color:var(--muted)">게임 기준일</label>
+            <input id="snapDate" type="date" onchange="updateSnapshotMeta()" />
+          </div>
+        </div>
+        <select id="snapSelect" onchange="switchSnapshot(this.value)"></select>
+      </div>
+
+      <div class="card">
+        <h2>진행 현황</h2>
+        <div id="homeStats" style="font-size:0.9rem;margin-bottom:12px;"></div>
+        <div class="row">
+          <button class="primary" onclick="goTab('import')">📷 사진 가져오기</button>
+          <button onclick="goTab('verify')">✅ 확인·수정 (<span id="unverifiedCnt">0</span>)</button>
+          <button onclick="loadDemoPlayers()">🧪 샘플 2명 체험</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>데이터 백업 / 복원 (브라우저 초기화 대비)</h2>
+        <p style="font-size:0.8rem;color:var(--muted);margin-top:0;">
+          모든 사진과 데이터는 기기 브라우저(IndexedDB)에만 저장되며 외부 서버로 절대 전송되지 않습니다.
+        </p>
+        <div class="row">
+          <button onclick="exportBackupJSON()">💾 전체 백업 저장 (.json)</button>
+          <button onclick="document.getElementById('backupInput').click()">📂 백업 불러오기</button>
+          <input id="backupInput" type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 가져오기 -->
+    <section id="view-import" class="hidden">
+      <div class="card">
+        <h2>스크린샷 가져오기 (프로필 + 포지션)</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">
+          여러 장을 한꺼번에 선택하면 화면 종류와 선수 이름을 분석해 자동으로 1명씩 묶어줍니다.
+        </p>
+        <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+          <div style="font-size:1.5rem;margin-bottom:6px;">📲</div>
+          <strong>여기를 눌러 스크린샷 선택</strong>
+          <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">권장 해상도: 1972×1248 (비율 좌표 자동 적용)</div>
+        </div>
+        <input id="fileInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(event.target.files)" />
+        <div id="importLog" style="margin-top:12px;font-size:0.82rem;color:var(--primary);"></div>
+      </div>
+
+      <div class="card">
+        <h2>선수별 짝짓기 상태</h2>
+        <div id="pairList" style="font-size:0.84rem;"></div>
+      </div>
+    </section>
+
+    <!-- ③ 확인·수정 -->
+    <section id="view-verify" class="hidden">
+      <div class="row between" style="margin-bottom:8px;">
+        <div class="row">
+          <button onclick="prevPlayer()">◀ 이전</button>
+          <span id="verifyCounter" style="font-size:0.86rem;font-weight:600;">0 / 0</span>
+          <button onclick="nextPlayer()">다음 ▶</button>
+        </div>
+        <div class="row">
+          <button id="toggleImgBtn" onclick="switchVerifyImage()">화면 전환 (프로필/포지션)</button>
+          <button onclick="toggleZoom()">🔍 확대</button>
+        </div>
+      </div>
+
+      <div id="imgViewer" class="img-viewer">
+        <img id="verifyImg" alt="스크린샷 미리보기" />
+      </div>
+
+      <div id="verifyEmpty" class="card hidden">
+        <p style="margin:0;">확인할 선수가 없습니다. [가져오기]에서 스크린샷을 먼저 올려주세요.</p>
+      </div>
+
+      <div id="verifyForm" class="card hidden">
+        <div class="row between" style="margin-bottom:10px;">
+          <h2 id="vPlayerTitle" style="margin:0;">선수 정보 확인</h2>
+          <span id="vFlagBadge" class="pill pill-warn">의심 0칸</span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div><label style="font-size:0.74rem;color:var(--muted)">이름 (name)</label><input id="f_name" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">생년월일 (dob)</label><input id="f_dob" placeholder="YYYY-MM-DD" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">나이 (age)</label><input id="f_age" type="number" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">국적 (nationality)</label><input id="f_nationality" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">구단 (club)</label><input id="f_club" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">리그 (league)</label><input id="f_league" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">선수단 지위</label><input id="f_squad_status" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">유형 라벨</label><input id="f_player_type" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">별 점수 (0.5 단위)</label><input id="f_stars" type="number" step="0.5" min="0" max="5" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">주발 / 왼·오른발 색</label><input id="f_foot_combo" placeholder="Left | green / yellow" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">시장 가치 (value)</label><input id="f_value_text" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">주급 (wage)</label><input id="f_wage_text" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">계약 만료</label><input id="f_contract_expiry" /></div>
+          <div>
+            <label style="font-size:0.74rem;color:var(--muted)">자연 포지션 (GK 전환 가능)</label>
+            <input id="f_natural_pos" onchange="renderAttrInputs()" />
+          </div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">추천 역할</label><input id="f_recommended_role" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">현재 보는 역할</label><input id="f_viewed_role" /></div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label style="font-size:0.74rem;color:var(--muted)">선호 플레이 (traits: 이름[white|green|red])</label>
+          <input id="f_traits" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:0.74rem;color:var(--muted)">포지션 지도 색 코드 (G1/G/Y/A/O/X)</label>
+          <input id="f_positions_map" />
+        </div>
+
+        <h2 style="margin-top:12px;">능력치 17칸 (노란 테두리 = 상자 색 범위 불일치 의심, 파란 글씨 = 핵심 능력치)</h2>
+        <div id="attrGrid" class="grid-3" style="margin-bottom:12px;"></div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div><label style="font-size:0.74rem;color:var(--muted)">컨디션 (%)</label><input id="f_condition_pct" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">사기 (Morale)</label><input id="f_morale" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">폼 (Form)</label><input id="f_form" /></div>
+          <div><label style="font-size:0.74rem;color:var(--muted)">평균 평점 (Av. Rating)</label><input id="f_avg_rating" /></div>
+        </div>
+
+        <div class="row between">
+          <button class="danger" onclick="deleteCurrentPlayer()">삭제</button>
+          <button class="ok" onclick="confirmCurrentPlayer()">✅ 확인 완료 및 템플릿 학습 저장</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 선수단 보기 -->
+    <section id="view-squad" class="hidden">
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px;">
+          <h2 style="margin:0;">선수단 목록</h2>
+          <input id="squadSearch" placeholder="이름·포지션 검색..." style="max-width:190px;" oninput="renderSquadTable()" />
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>상태</th>
+                <th>이름</th>
+                <th>나이</th>
+                <th>자연 포지션</th>
+                <th>별</th>
+                <th>가치</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="squadTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 내보내기 -->
+    <section id="view-export" class="hidden">
+      <div class="card">
+        <h2>CSV 내보내기 (기획서 8장 전체 컬럼)</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">
+          엑셀·구글 시트 호환 UTF-8 BOM 형식으로 저장됩니다. 확인 완료된 선수뿐 아니라 현재 스냅샷 전체를 출력할 수 있습니다.
+        </p>
+        <div class="row" style="margin-bottom:10px;">
+          <button class="primary" onclick="downloadCSV()">📥 CSV 파일 다운로드</button>
+          <button onclick="copyCSV()">📋 CSV 텍스트 복사</button>
+        </div>
+        <textarea id="csvPreview" rows="8" readonly style="width:100%;background:#020617;color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:8px;font-family:monospace;font-size:0.75rem;"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button id="tab-home" class="active" onclick="goTab('home')">🏠<span>홈</span></button>
+    <button id="tab-import" onclick="goTab('import')">📷<span>가져오기</span></button>
+    <button id="tab-verify" onclick="goTab('verify')">✅<span>확인·수정</span></button>
+    <button id="tab-squad" onclick="goTab('squad')">📋<span>선수단</span></button>
+    <button id="tab-export" onclick="goTab('export')">📤<span>내보내기</span></button>
+  </nav>
+
+  <!-- 선택적 로컬 OCR 보조 (오프라인 시 자동 생략) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script>
+    // === 1. 기획서 5장 자르기 좌표표 (기준 1972 x 1248 비율 변환) ===
+    const BASE_W = 1972, BASE_H = 1248;
+    const COORDS = {
+      profile: {
+        game_date: [1445, 25, 1665, 125],
+        name: [410, 15, 900, 65],
+        age: [590, 165, 710, 215],
+        dob: [585, 222, 715, 258],
+        nationality: [630, 262, 800, 305],
+        caps: [630, 315, 800, 347],
+        value: [850, 165, 985, 215],
+        wage: [1125, 165, 1235, 215],
+        contract_expiry: [1020, 262, 1210, 305],
+        club_league: [800, 395, 1030, 480],
+        squad_status: [870, 493, 1005, 540],
+        player_type: [200, 480, 490, 525],
+        stars: [265, 540, 425, 582],
+        foot_text: [1560, 530, 1715, 580],
+        foot_left: [1397, 556],
+        foot_right: [1880, 556],
+        role_header: [215, 615, 570, 660],
+        pos_summary: [1330, 615, 1945, 660],
+        attr_y: [709, 773, 838, 902, 965, 1027, 1089],
+        attr_cols: [[685, 768], [1280, 1362], [1873, 1960]],
+        band_cols: [[205, 680], [800, 1275], [1395, 1868]]
+      },
+      positions: {
+        natural_pos: [380, 215, 870, 262],
+        proficiency: [570, 297, 680, 335],
+        recommended_role: [470, 500, 780, 545],
+        viewed_role: [495, 660, 760, 697],
+        traits_x: [200, 930],
+        traits_y: [818, 896, 974],
+        map_dots: [
+          ['ST', 1512, 297],
+          ['AML', 1215, 440], ['AMC', 1512, 440], ['AMR', 1808, 440],
+          ['ML', 1215, 582],  ['MC', 1512, 582],  ['MR', 1808, 582],
+          ['WBL', 1215, 724], ['DM', 1512, 724],  ['WBR', 1808, 724],
+          ['DL', 1215, 866],  ['DC', 1512, 866],  ['DR', 1808, 866],
+          ['GK', 1512, 1046]
+        ]
+      }
+    };
+
+    const OUTFIELD_ATTRS = [
+      ['aerial', 'crossing', 'dribbling', 'passing', 'shooting', 'tackling', 'technique'],
+      ['aggression', 'creativity', 'decisions', 'leadership', 'movement', 'positioning', 'teamwork'],
+      ['pace', 'stamina', 'strength']
+    ];
+    const GK_ATTRS = [
+      ['aerial', 'agility', 'communication', 'handling', 'kicking', 'reflexes', 'technique'],
+      ['aggression', 'creativity', 'decisions', 'leadership', 'throwing', 'positioning', 'teamwork'],
+      ['pace', 'stamina', 'strength']
+    ];
+    const ALL_ATTR_KEYS = [
+      'aerial','crossing','dribbling','passing','shooting','tackling','technique',
+      'aggression','creativity','decisions','leadership','movement','positioning','teamwork',
+      'pace','stamina','strength',
+      'agility','communication','handling','kicking','reflexes','throwing'
+    ];
+
+    const CSV_COLUMNS = [
+      'snapshot_id','season_label','game_date',
+      'name','dob','age','nationality','caps','goals',
+      'club','league','squad_status','player_type','stars',
+      'value_text','value_gbp','wage_text','wage_gbp','contract_expiry',
+      'foot','foot_left_color','foot_right_color',
+      'natural_pos','profile_positions','recommended_role','viewed_role',
+      'positions_map','traits','key_attrs',
+      ...ALL_ATTR_KEYS,
+      'condition_pct','morale','form','avg_rating',
+      'flags','verified','source_images'
+    ];
+
+    // === 2. IndexedDB 로컬 저장소 ===
+    let db;
+    let state = {
+      snapshots: [],
+      activeSnapshotId: null,
+      players: [],
+      templates: {}, // 1~20 숫자 벡터 자가 학습 저장소
+      verifyIndex: 0,
+      verifyImgType: 'profile'
+    };
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('FMM27ScannerDB', 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(); };
+        req.onerror = reject;
+      });
+    }
+
+    async function saveState() {
+      if (!db) return;
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(state, 'appState');
+    }
+
+    async function loadState() {
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get('appState');
+        req.onsuccess = () => {
+          if (req.result) state = { ...state, ...req.result };
+          resolve();
+        };
+        req.onerror = () => resolve();
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // === 3. 픽셀 색 판독 및 템플릿 매칭 엔진 ===
+    function classifyAttrBoxColor(r, g, b) {
+      if (g > r + 25 && g > b + 20) return 'green';   // 15~20
+      if (b > r + 25 && b > g + 10) return 'blue';    // 10~14
+      if (r > b + 45 && g > 75 && g < 185) return 'orange'; // 5~9
+      if (r > g + 45 && r > b + 45) return 'red';     // 1~4
+      return 'unknown';
+    }
+
+    function checkColorNumberMatch(color, num) {
+      if (!num || num < 1 || num > 20) return false;
+      if (color === 'red') return num >= 1 && num <= 4;
+      if (color === 'orange') return num >= 5 && num <= 9;
+      if (color === 'blue') return num >= 10 && num <= 14;
+      if (color === 'green') return num >= 15 && num <= 20;
+      return true;
+    }
+
+    function classifyFootColor(r, g, b) {
+      if (g > r + 25 && g > b + 20) return 'green';
+      if (r > 160 && g > 140 && b < 110) return 'yellow';
+      if (r > 160 && g > 70 && g <= 140) return 'orange';
+      if (r > g + 45) return 'red';
+      return 'gray';
+    }
+
+    function classifyMapDotColor(r, g, b) {
+      if (g > 180 && r < 110 && b < 110) return 'G1';
+      if (g > r + 20 && g > b + 20) return 'G';
+      if (r > 140 && g > 140 && b < 100) return 'Y';
+      if (r > 170 && g > 110 && g <= 155 && b < 90) return 'A';
+      if (r > 170 && g > 65 && g <= 115 && b < 90) return 'O';
+      return 'X';
+    }
+
+    function extractDigitVector(ctx, rx, ry, rw, rh) {
+      const imgData = ctx.getImageData(rx, ry, rw, rh).data;
+      const gridW = 16, gridH = 16;
+      const vec = new Float32Array(gridW * gridH);
+      for (let gy = 0; gy < gridH; gy++) {
+        for (let gx = 0; gx < gridW; gx++) {
+          const sx = Math.floor((gx + 0.5) * rw / gridW);
+          const sy = Math.floor((gy + 0.5) * rh / gridH);
+          const idx = (sy * rw + sx) * 4;
+          const lum = (imgData[idx] + imgData[idx + 1] + imgData[idx + 2]) / 3;
+          vec[gy * gridW + gx] = lum > 185 ? 1 : 0;
+        }
+      }
+      return vec;
+    }
+
+    function matchTemplate(vec, colorHint) {
+      const candidates = Object.keys(state.templates).map(Number).filter(n => checkColorNumberMatch(colorHint, n));
+      if (!candidates.length) return null;
+      let bestNum = null, bestScore = -1;
+      for (const n of candidates) {
+        const tmpl = state.templates[n];
+        let same = 0;
+        for (let i = 0; i < vec.length; i++) {
+          if (vec[i] === tmpl[i]) same++;
+        }
+        const score = same / vec.length;
+        if (score > bestScore) { bestScore = score; bestNum = n; }
+      }
+      return bestScore >= 0.72 ? bestNum : null;
+    }
+
+    function defaultNumForColor(color) {
+      if (color === 'green') return 16;
+      if (color === 'blue') return 12;
+      if (color === 'orange') return 8;
+      if (color === 'red') return 3;
+      return '';
+    }
+
+    function parseMoneyGBP(txt) {
+      if (!txt) return '';
+      const m = String(txt).replace(/,/g, '').match(/([\d.]+)\s*([MK])?/i);
+      if (!m) return '';
+      let val = parseFloat(m[1]);
+      if (m[2]?.toUpperCase() === 'M') val *= 1_000_000;
+      if (m[2]?.toUpperCase() === 'K') val *= 1_000;
+      return Math.round(val);
+    }
+
+    // === 4. 이미지 처리 및 자동 짝짓기 ===
+    async function analyzeScreenshot(file) {
+      const dataUrl = await new Promise((res) => {
+        const reader = new FileReader();
+        reader.onload = () => res(reader.result);
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise((res) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.src = dataUrl;
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+
+      const sx = (x) => Math.round((x / BASE_W) * img.width);
+      const sy = (y) => Math.round((y / BASE_H) * img.height);
+
+      // 화면 종류 판별: 포지션 화면은 우측에 초록색 피치(x=1500, y=500 부근)가 존재
+      const pitchPx = ctx.getImageData(sx(1500), sy(500), 1, 1).data;
+      const isPositions = (pitchPx[1] > pitchPx[0] + 20 && pitchPx[1] > pitchPx[2] + 15);
+      const screenType = isPositions ? 'positions' : 'profile';
+
+      // OCR 보조 (이름 추출용)
+      let detectedName = file.name.replace(/\.[^.]+$/, '');
+      if (window.Tesseract) {
+        try {
+          const crop = document.createElement('canvas');
+          const [x1, y1, x2, y2] = COORDS.profile.name;
+          crop.width = sx(x2 - x1);
+          crop.height = sy(y2 - y1);
+          crop.getContext('2d').drawImage(canvas, sx(x1), sy(y1), crop.width, crop.height, 0, 0, crop.width, crop.height);
+          const ocr = await Tesseract.recognize(crop, 'eng');
+          const cleaned = ocr.data.text.replace(/[^a-zA-Z\s'-]/g, '').trim();
+          if (cleaned.length >= 3) detectedName = cleaned;
+        } catch (e) {}
+      }
+
+      if (screenType === 'profile') {
+        // 별 5개 채움 비율 판독
+        const [bx1, by1, bx2, by2] = COORDS.profile.stars;
+        const starData = ctx.getImageData(sx(bx1), sy(by1), sx(bx2 - bx1), sy(by2 - by1)).data;
+        let orangePx = 0, totalStarPx = 0;
+        for (let i = 0; i < starData.length; i += 4) {
+          const [r, g, b] = [starData[i], starData[i+1], starData[i+2]];
+          if (r > 180 && g > 80 && g < 165 && b < 80) orangePx++;
+          if ((r > 180 && g > 80 && b < 80) || (r > 95 && g > 95 && b > 95 && Math.abs(r - b) < 25)) totalStarPx++;
+        }
+        const rawStars = totalStarPx > 0 ? (orangePx / totalStarPx) * 5 : 3.0;
+        const stars = Math.min(5, Math.max(0.5, Math.round(rawStars * 2) / 2));
+
+        // 왼발·오른발 아이콘 색
+        const lPx = ctx.getImageData(sx(COORDS.profile.foot_left[0]), sy(COORDS.profile.foot_left[1]), 1, 1).data;
+        const rPx = ctx.getImageData(sx(COORDS.profile.foot_right[0]), sy(COORDS.profile.foot_right[1]), 1, 1).data;
+        const foot_left_color = classifyFootColor(lPx[0], lPx[1], lPx[2]);
+        const foot_right_color = classifyFootColor(rPx[0], rPx[1], rPx[2]);
+
+        // 능력치 17칸 상자 색 & 숫자 추출 + 파란 띠 강조
+        const attrs = {};
+        const attrMeta = {};
+        const key_attrs = [];
+        for (let c = 0; c < 3; c++) {
+          const rows = c < 2 ? 7 : 3;
+          const [cx1, cx2] = COORDS.profile.attr_cols[c];
+          const [bxStart, bxEnd] = COORDS.profile.band_cols[c];
+          for (let r = 0; r < rows; r++) {
+            const key = OUTFIELD_ATTRS[c][r];
+            const cy = COORDS.profile.attr_y[r];
+            const boxPx = ctx.getImageData(sx(cx1 + 8), sy(cy - 18), 1, 1).data;
+            const boxColor = classifyAttrBoxColor(boxPx[0], boxPx[1], boxPx[2]);
+            const vec = extractDigitVector(ctx, sx(cx1 + 10), sy(cy - 20), sx(cx2 - cx1 - 20), sy(40));
+            const matched = matchTemplate(vec, boxColor);
+            const val = matched !== null ? matched : defaultNumForColor(boxColor);
+            attrs[key] = val;
+            attrMeta[key] = { boxColor, vec: Array.from(vec), suspect: matched === null };
+
+            // 파란 띠 확인
+            const bandPx = ctx.getImageData(sx(bxStart + 10), sy(cy - 18), 1, 1).data;
+            if (bandPx[2] > bandPx[0] + 25 && bandPx[2] > 85) key_attrs.push(key);
+          }
+        }
+
+        return {
+          screenType,
+          name: detectedName,
+          dataUrl,
+          fileName: file.name,
+          stars,
+          foot_left_color,
+          foot_right_color,
+          attrs,
+          attrMeta,
+          key_attrs: key_attrs.join(';')
+        };
+      } else {
+        // 포지션 지도 14점 색 판독
+        const mapParts = [];
+        for (const [posCode, mx, my] of COORDS.positions.map_dots) {
+          const p = ctx.getImageData(sx(mx), sy(my), 1, 1).data;
+          const code = classifyMapDotColor(p[0], p[1], p[2]);
+          if (code !== 'X') mapParts.push(`${posCode}:${code}`);
+        }
+        // 선호 플레이 글자색 판독 (최대 3줄)
+        const traitColors = [];
+        for (const ty of COORDS.positions.traits_y) {
+          const rowData = ctx.getImageData(sx(210), sy(ty - 12), sx(450), sy(24)).data;
+          let gCnt = 0, rCnt = 0, wCnt = 0;
+          for (let i = 0; i < rowData.length; i += 4) {
+            const [r, g, b] = [rowData[i], rowData[i+1], rowData[i+2]];
+            if (g > 170 && r < 120) gCnt++;
+            else if (r > 180 && g < 110) rCnt++;
+            else if (r > 180 && g > 180 && b > 180) wCnt++;
+          }
+          if (gCnt + rCnt + wCnt > 30) {
+            const col = gCnt > wCnt && gCnt > rCnt ? 'green' : (rCnt > wCnt ? 'red' : 'white');
+            traitColors.push(`Trait ${traitColors.length + 1}[${col}]`);
+          }
+        }
+        return {
+          screenType,
+          name: detectedName,
+          dataUrl,
+          fileName: file.name,
+          positions_map: mapParts.join(';'),
+          traits: traitColors.join(';')
+        };
+      }
+    }
+
+    async function handleFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const log = document.getElementById('importLog');
+      log.textContent = `${files.length}장 분석 중...`;
+
+      for (const file of files) {
+        const res = await analyzeScreenshot(file);
+        let target = state.players.find(
+          (p) => p.snapshot_id === state.activeSnapshotId && p.name.toLowerCase() === res.name.toLowerCase()
+        );
+        if (!target) {
+          target = createEmptyPlayer(res.name);
+          state.players.push(target);
+        }
+        if (res.screenType === 'profile') {
+          target.profileImg = res.dataUrl;
+          target.stars = res.stars;
+          target.foot_left_color = res.foot_left_color;
+          target.foot_right_color = res.foot_right_color;
+          target.foot = res.foot_left_color === 'green' && res.foot_right_color !== 'green' ? 'Left' : 'Right';
+          target.key_attrs = res.key_attrs;
+          target.attrMeta = res.attrMeta;
+          Object.assign(target, res.attrs);
+        } else {
+          target.posImg = res.dataUrl;
+          target.positions_map = res.positions_map;
+          if (!target.traits) target.traits = res.traits;
+        }
+        const imgs = new Set((target.source_images || '').split(';').filter(Boolean));
+        imgs.add(res.fileName);
+        target.source_images = Array.from(imgs).join(';');
+        recomputeFlags(target);
+      }
+
+      await saveState();
+      log.textContent = `완료! ${files.length}장 처리 및 자동 짝짓기가 끝났습니다.`;
+      renderAll();
+      showToast('스크린샷 분석 완료');
+    }
+
+    function createEmptyPlayer(name) {
+      const snap = getActiveSnapshot();
+      const obj = {
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        snapshot_id: snap.id,
+        season_label: snap.label,
+        game_date: snap.gameDate,
+        name: name || 'Unknown Player',
+        dob: '', age: '', nationality: '', caps: '0', goals: '0',
+        club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup',
+        player_type: '', stars: 3.0,
+        value_text: '', value_gbp: '', wage_text: '', wage_gbp: '', contract_expiry: '',
+        foot: 'Right', foot_left_color: 'yellow', foot_right_color: 'green',
+        natural_pos: '', profile_positions: '', recommended_role: '', viewed_role: '',
+        positions_map: '', traits: '', key_attrs: '',
+        condition_pct: '100', morale: 'Good', form: '', avg_rating: '',
+        flags: '[]', verified: false, source_images: '',
+        profileImg: '', posImg: '', attrMeta: {}
+      };
+      ALL_ATTR_KEYS.forEach((k) => { obj[k] = ''; });
+      return obj;
+    }
+
+    function recomputeFlags(p) {
+      const flags = [];
+      const isGK = (p.natural_pos || '').toLowerCase().includes('goalkeeper');
+      const set = isGK ? GK_ATTRS : OUTFIELD_ATTRS;
+      for (let c = 0; c < 3; c++) {
+        const rows = c < 2 ? 7 : 3;
+        for (let r = 0; r < rows; r++) {
+          const k = set[c][r];
+          const val = Number(p[k]);
+          const meta = p.attrMeta?.[k];
+          if (!val || val < 1 || val > 20) flags.push(`${k}:범위오류`);
+          else if (meta && !checkColorNumberMatch(meta.boxColor, val)) flags.push(`${k}:색불일치`);
+        }
+      }
+      if (p.dob && p.game_date && p.age) {
+        const gd = new Date(p.game_date), bd = new Date(p.dob);
+        if (!isNaN(gd) && !isNaN(bd)) {
+          let calcAge = gd.getFullYear() - bd.getFullYear();
+          const m = gd.getMonth() - bd.getMonth();
+          if (m < 0 || (m === 0 && gd.getDate() < bd.getDate())) calcAge--;
+          if (calcAge !== Number(p.age)) flags.push(`age:생년월일불일치(${calcAge})`);
+        }
+      }
+      if (!p.profileImg || !p.posImg) flags.push('pair:2장미완성');
+      p.flags = JSON.stringify(flags);
+      return flags;
+    }
+
+    // === 5. 내장 샘플 데이터 (기획서 8장 예시 기반) ===
+    async function loadDemoPlayers() {
+      const snap = getActiveSnapshot();
+      const samples = [
+        {
+          name: 'Max Dowman', dob: '2009-12-31', age: 16, nationality: '잉글랜드', caps: 0, goals: 0,
+          club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup', player_type: 'Wonderkid',
+          stars: 4.5, value_text: '£31.5M', value_gbp: 31500000, wage_text: '£10K', wage_gbp: 10000,
+          contract_expiry: '2029-06-30', foot: 'Left', foot_left_color: 'green', foot_right_color: 'yellow',
+          natural_pos: 'Attacking Midfielder (Centre)', profile_positions: 'Attacking Midfielder (Right/Centre)',
+          recommended_role: 'Advanced Playmaker', viewed_role: 'Advanced Playmaker',
+          positions_map: 'AMC:G1;AMR:G;MC:G;AML:Y;ML:Y;MR:Y',
+          traits: 'Gets Forward Whenever Possible[white];Tries Killer Balls Often[green]',
+          key_attrs: 'passing;creativity;decisions;movement',
+          aerial: 11, crossing: 14, dribbling: 16, passing: 14, shooting: 12, tackling: 7, technique: 16,
+          aggression: 12, creativity: 16, decisions: 15, leadership: 7, movement: 14, positioning: 7, teamwork: 12,
+          pace: 13, stamina: 13, strength: 9,
+          condition_pct: '100', morale: 'Very Good', source_images: '655.jpg;657.jpg'
+        },
+        {
+          name: 'Nathan De Cat', dob: '2008-07-19', age: 18, nationality: '벨기에', caps: 1, goals: 0,
+          club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup', player_type: 'Wonderkid',
+          stars: 4.0, value_text: '£12.5M', value_gbp: 12500000, wage_text: '£41K', wage_gbp: 41000,
+          contract_expiry: '2031-06-30', foot: 'Right', foot_left_color: 'yellow', foot_right_color: 'green',
+          natural_pos: 'Defensive Midfielder (Centre)', profile_positions: 'Defensive Midfielder/Midfielder (Centre)',
+          recommended_role: 'Roaming Playmaker', viewed_role: 'Roaming Playmaker',
+          positions_map: 'DM:G1;MC:G;AMC:Y;AML:O;ML:O;DC:O',
+          traits: 'Tries Killer Balls Often[green];Stops Play[green]',
+          key_attrs: 'passing;creativity;decisions;movement;teamwork;stamina',
+          aerial: 14, crossing: 9, dribbling: 10, passing: 12, shooting: 8, tackling: 11, technique: 13,
+          aggression: 12, creativity: 12, decisions: 12, leadership: 10, movement: 12, positioning: 12, teamwork: 14,
+          pace: 11, stamina: 14, strength: 13,
+          condition_pct: '100', morale: 'Very Good', source_images: '659.jpg;661.jpg'
+        }
+      ];
+
+      for (const s of samples) {
+        const exists = state.players.some(p => p.snapshot_id === snap.id && p.name === s.name);
+        if (!exists) {
+          const p = { ...createEmptyPlayer(s.name), ...s };
+          recomputeFlags(p);
+          state.players.push(p);
+        }
+      }
+      await saveState();
+      renderAll();
+      showToast('샘플 선수 2명이 추가되었습니다');
+    }
+
+    // === 6. 스냅샷 & UI 렌더링 ===
+    function getActiveSnapshot() {
+      let s = state.snapshots.find(x => x.id === state.activeSnapshotId);
+      if (!s) {
+        s = { id: '2026-27-start', label: '2026-27 시작', gameDate: '2026-07-21' };
+        state.snapshots.push(s);
+        state.activeSnapshotId = s.id;
+      }
+      return s;
+    }
+
+    function getSnapshotPlayers() {
+      return state.players.filter(p => p.snapshot_id === state.activeSnapshotId);
+    }
+
+    async function createNewSnapshot() {
+      const label = prompt('새 스냅샷 시즌 라벨을 입력하세요 (예: 2026-27 종료)');
+      if (!label) return;
+      const id = 'snap_' + Date.now();
+      state.snapshots.push({ id, label, gameDate: new Date().toISOString().slice(0, 10) });
+      state.activeSnapshotId = id;
+      await saveState();
+      renderAll();
+    }
+
+    async function switchSnapshot(id) {
+      state.activeSnapshotId = id;
+      state.verifyIndex = 0;
+      await saveState();
+      renderAll();
+    }
+
+    async function updateSnapshotMeta() {
+      const s = getActiveSnapshot();
+      s.label = document.getElementById('snapLabel').value;
+      s.gameDate = document.getElementById('snapDate').value;
+      getSnapshotPlayers().forEach(p => {
+        p.season_label = s.label;
+        p.game_date = s.gameDate;
+      });
+      await saveState();
+      renderAll();
+    }
+
+    function goTab(tab) {
+      ['home', 'import', 'verify', 'squad', 'export'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'verify') renderVerify();
+      if (tab === 'squad') renderSquadTable();
+      if (tab === 'export') renderExportPreview();
+    }
+
+    function renderAll() {
+      const s = getActiveSnapshot();
+      document.getElementById('hdrSnap').textContent = `${s.label} (${s.gameDate})`;
+      document.getElementById('snapLabel').value = s.label;
+      document.getElementById('snapDate').value = s.gameDate;
+
+      const sel = document.getElementById('snapSelect');
+      sel.innerHTML = state.snapshots.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${x.label} (${x.gameDate})</option>`).join('');
+
+      const list = getSnapshotPlayers();
+      const verified = list.filter(p => p.verified).length;
+      document.getElementById('unverifiedCnt').textContent = list.length - verified;
+      document.getElementById('homeStats').innerHTML =
+        `등록 선수: <strong>${list.length}명</strong> · 확인 완료: <strong style="color:var(--ok)">${verified}명</strong> · 남은 선수: <strong style="color:#facc15">${list.length - verified}명</strong> · 학습된 숫자 템플릿: <strong>${Object.keys(state.templates).length}/20개</strong>`;
+
+      document.getElementById('pairList').innerHTML = list.length
+        ? list.map(p => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border);">
+            <span><strong>${p.name}</strong></span>
+            <span>${p.profileImg ? '프로필✅' : '프로필❌'} / ${p.posImg ? '포지션✅' : '포지션❌'}</span>
+          </div>`).join('')
+        : '<span style="color:var(--muted)">아직 등록된 선수가 없습니다.</span>';
+    }
+
+    // === 7. 확인·수정 화면 ===
+    function renderVerify() {
+      const list = getSnapshotPlayers();
+      const emptyEl = document.getElementById('verifyEmpty');
+      const formEl = document.getElementById('verifyForm');
+      if (!list.length) {
+        emptyEl.classList.remove('hidden');
+        formEl.classList.add('hidden');
+        document.getElementById('verifyCounter').textContent = '0 / 0';
+        return;
+      }
+      if (state.verifyIndex >= list.length) state.verifyIndex = list.length - 1;
+      if (state.verifyIndex < 0) state.verifyIndex = 0;
+
+      emptyEl.classList.add('hidden');
+      formEl.classList.remove('hidden');
+      const p = list[state.verifyIndex];
+      const flags = recomputeFlags(p);
+
+      document.getElementById('verifyCounter').textContent = `${state.verifyIndex + 1} / ${list.length}`;
+      document.getElementById('vPlayerTitle').textContent = `${p.name} ${p.verified ? '✅' : ''}`;
+      const badge = document.getElementById('vFlagBadge');
+      badge.textContent = flags.length ? `의심 ${flags.length}건` : '검증 통과';
+      badge.className = 'pill ' + (flags.length ? 'pill-warn' : 'pill-ok');
+
+      const imgSrc = state.verifyImgType === 'profile' ? (p.profileImg || p.posImg) : (p.posImg || p.profileImg);
+      const imgEl = document.getElementById('verifyImg');
+      if (imgSrc) {
+        imgEl.src = imgSrc;
+        document.getElementById('imgViewer').classList.remove('hidden');
+      } else {
+        document.getElementById('imgViewer').classList.add('hidden');
+      }
+
+      document.getElementById('f_name').value = p.name || '';
+      document.getElementById('f_dob').value = p.dob || '';
+      document.getElementById('f_age').value = p.age || '';
+      document.getElementById('f_nationality').value = p.nationality || '';
+      document.getElementById('f_club').value = p.club || '';
+      document.getElementById('f_league').value = p.league || '';
+      document.getElementById('f_squad_status').value = p.squad_status || '';
+      document.getElementById('f_player_type').value = p.player_type || '';
+      document.getElementById('f_stars').value = p.stars || '';
+      document.getElementById('f_foot_combo').value = `${p.foot || 'Right'} | ${p.foot_left_color || ''} / ${p.foot_right_color || ''}`;
+      document.getElementById('f_value_text').value = p.value_text || '';
+      document.getElementById('f_wage_text').value = p.wage_text || '';
+      document.getElementById('f_contract_expiry').value = p.contract_expiry || '';
+      document.getElementById('f_natural_pos').value = p.natural_pos || '';
+      document.getElementById('f_recommended_role').value = p.recommended_role || '';
+      document.getElementById('f_viewed_role').value = p.viewed_role || '';
+      document.getElementById('f_traits').value = p.traits || '';
+      document.getElementById('f_positions_map').value = p.positions_map || '';
+      document.getElementById('f_condition_pct').value = p.condition_pct || '';
+      document.getElementById('f_morale').value = p.morale || '';
+      document.getElementById('f_form').value = p.form || '';
+      document.getElementById('f_avg_rating').value = p.avg_rating || '';
+
+      renderAttrInputs();
+    }
+
+    function renderAttrInputs() {
+      const list = getSnapshotPlayers();
+      if (!list.length) return;
+      const p = list[state.verifyIndex];
+      const natPos = document.getElementById('f_natural_pos').value;
+      const isGK = natPos.toLowerCase().includes('goalkeeper');
+      const set = isGK ? GK_ATTRS : OUTFIELD_ATTRS;
+      const keySet = new Set((p.key_attrs || '').split(';'));
+
+      const orderedKeys = [];
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 3; c++) {
+          if (set[c][r]) orderedKeys.push(set[c][r]);
+        }
+      }
+
+      document.getElementById('attrGrid').innerHTML = orderedKeys.map(k => {
+        const val = p[k] ?? '';
+        const meta = p.attrMeta?.[k];
+        const col = meta?.boxColor || 'gray';
+        const suspect = !val || (meta && !checkColorNumberMatch(col, Number(val)));
+        return `
+          <div class="attr-cell ${suspect ? 'suspect' : ''}">
+            <label>
+              <span class="${keySet.has(k) ? 'key-tag' : ''}">${k}</span>
+              <span class="dot c-${col}"></span>
+            </label>
+            <input type="number" min="1" max="20" id="attr_${k}" value="${val}" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function confirmCurrentPlayer() {
+      const list = getSnapshotPlayers();
+      if (!list.length) return;
+      const p = list[state.verifyIndex];
+
+      p.name = document.getElementById('f_name').value.trim();
+      p.dob = document.getElementById('f_dob').value.trim();
+      p.age = document.getElementById('f_age').value.trim();
+      p.nationality = document.getElementById('f_nationality').value.trim();
+      p.club = document.getElementById('f_club').value.trim();
+      p.league = document.getElementById('f_league').value.trim();
+      p.squad_status = document.getElementById('f_squad_status').value.trim();
+      p.player_type = document.getElementById('f_player_type').value.trim();
+      p.stars = parseFloat(document.getElementById('f_stars').value) || 0;
+
+      const footParts = document.getElementById('f_foot_combo').value.split('|');
+      p.foot = (footParts[0] || '').trim();
+      if (footParts[1]) {
+        const cols = footParts[1].split('/');
+        p.foot_left_color = (cols[0] || '').trim();
+        p.foot_right_color = (cols[1] || '').trim();
+      }
+
+      p.value_text = document.getElementById('f_value_text').value.trim();
+      p.value_gbp = parseMoneyGBP(p.value_text);
+      p.wage_text = document.getElementById('f_wage_text').value.trim();
+      p.wage_gbp = parseMoneyGBP(p.wage_text);
+      p.contract_expiry = document.getElementById('f_contract_expiry').value.trim();
+      p.natural_pos = document.getElementById('f_natural_pos').value.trim();
+      p.recommended_role = document.getElementById('f_recommended_role').value.trim();
+      p.viewed_role = document.getElementById('f_viewed_role').value.trim();
+      p.traits = document.getElementById('f_traits').value.trim();
+      p.positions_map = document.getElementById('f_positions_map').value.trim();
+      p.condition_pct = document.getElementById('f_condition_pct').value.trim();
+      p.morale = document.getElementById('f_morale').value.trim();
+      p.form = document.getElementById('f_form').value.trim();
+      p.avg_rating = document.getElementById('f_avg_rating').value.trim();
+
+      ALL_ATTR_KEYS.forEach(k => {
+        const el = document.getElementById('attr_' + k);
+        if (el) {
+          const num = parseInt(el.value, 10);
+          p[k] = isNaN(num) ? '' : num;
+          // 확정된 값을 바탕으로 브라우저 내 숫자 템플릿 자가 학습
+          if (num >= 1 && num <= 20 && p.attrMeta?.[k]?.vec) {
+            state.templates[num] = p.attrMeta[k].vec;
+          }
+        }
+      });
+
+      p.verified = true;
+      recomputeFlags(p);
+      await saveState();
+      renderAll();
+      showToast(`${p.name} 저장 완료!`);
+      if (state.verifyIndex < list.length - 1) {
+        state.verifyIndex++;
+        renderVerify();
+      } else {
+        renderVerify();
+      }
+    }
+
+    async function deleteCurrentPlayer() {
+      const list = getSnapshotPlayers();
+      if (!list.length) return;
+      const target = list[state.verifyIndex];
+      state.players = state.players.filter(x => x.id !== target.id);
+      await saveState();
+      renderAll();
+      renderVerify();
+    }
+
+    function prevPlayer() { state.verifyIndex--; renderVerify(); }
+    function nextPlayer() { state.verifyIndex++; renderVerify(); }
+    function switchVerifyImage() {
+      state.verifyImgType = state.verifyImgType === 'profile' ? 'positions' : 'profile';
+      renderVerify();
+    }
+    function toggleZoom() {
+      document.getElementById('imgViewer').classList.toggle('zoomed');
+    }
+
+    // === 8. 선수단 목록 & CSV 내보내기 ===
+    function renderSquadTable() {
+      const q = (document.getElementById('squadSearch').value || '').toLowerCase();
+      const list = getSnapshotPlayers().filter(p =>
+        p.name.toLowerCase().includes(q) || (p.natural_pos || '').toLowerCase().includes(q)
+      );
+      document.getElementById('squadTbody').innerHTML = list.map((p, idx) => `
+        <tr>
+          <td>${p.verified ? '✅' : '🟡'}</td>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.age}</td>
+          <td>${p.natural_pos}</td>
+          <td>${p.stars}</td>
+          <td>${p.value_text}</td>
+          <td><button style="padding:4px 8px;font-size:0.76rem;" onclick="openVerifyById('${p.id}')">수정</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function openVerifyById(id) {
+      const list = getSnapshotPlayers();
+      const idx = list.findIndex(p => p.id === id);
+      if (idx >= 0) {
+        state.verifyIndex = idx;
+        goTab('verify');
+      }
+    }
+
+    function buildCSVString() {
+      const list = getSnapshotPlayers();
+      const escape = (v) => {
+        const s = v === null || v === undefined ? '' : String(v);
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      };
+      const lines = [CSV_COLUMNS.join(',')];
+      for (const p of list) {
+        lines.push(CSV_COLUMNS.map(col => escape(p[col])).join(','));
+      }
+      return lines.join('\n');
+    }
+
+    function renderExportPreview() {
+      document.getElementById('csvPreview').value = buildCSVString();
+    }
+
+    function downloadCSV() {
+      const s = getActiveSnapshot();
+      const csv = '\uFEFF' + buildCSVString();
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      const safeLabel = (s.label || 'snapshot').replace(/\s+/g, '_');
+      a.href = URL.createObjectURL(blob);
+      a.download = `FMM27_Notts_${safeLabel}_${s.gameDate || 'export'}.csv`;
+      a.click();
+    }
+
+    async function copyCSV() {
+      await navigator.clipboard.writeText(buildCSVString());
+      showToast('CSV 내용이 클립보드에 복사되었습니다');
+    }
+
+    function exportBackupJSON() {
+      const cleanPlayers = state.players.map(({ profileImg, posImg, ...rest }) => rest);
+      const payload = JSON.stringify({ ...state, players: cleanPlayers }, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `FMM27_Scanner_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.snapshots && parsed.players) {
+            state = { ...state, ...parsed };
+            await saveState();
+            renderAll();
+            showToast('백업 데이터가 복원되었습니다');
+          }
+        } catch (err) {
+          alert('올바른 백업 JSON 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // === 9. 초기화 및 Web Share Target 수신 ===
+    window.addEventListener('DOMContentLoaded', async () => {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      await initDB();
+      await loadState();
+      getActiveSnapshot();
+      renderAll();
+
+      // 갤러리에서 공유로 들어온 이미지 처리
+      const params = new URLSearchParams(location.search);
+      if (params.get('shared') === '1' && 'caches' in window) {
+        try {
+          const cache = await caches.open('fmm27-shared-files');
+          const keys = await cache.keys();
+          if (keys.length) {
+            const files = [];
+            for (const req of keys) {
+              const res = await cache.match(req);
+              const blob = await res.blob();
+              const fname = decodeURIComponent(res.headers.get('X-File-Name') || 'shared.jpg');
+              files.push(new File([blob], fname, { type: blob.type }));
+              await cache.delete(req);
+            }
+            goTab('import');
+            await handleFiles(files);
+          }
+          history.replaceState({}, '', './');
+        } catch (e) {}
+      }
+    });
+  </script>
+</body>
+</html>
