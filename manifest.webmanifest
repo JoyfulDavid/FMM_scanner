@@ -1,8 +1,8 @@
 {
+  "id": "./",
   "name": "FMM27 선수 스캐너",
   "short_name": "FMM27 스캐너",
   "description": "FMM27 선수 스크린샷에서 능력치·포지션·선호 플레이를 로컬에서 추출하는 서버 없는 PWA",
-  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -11,13 +11,13 @@
   "theme_color": "#1e293b",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
