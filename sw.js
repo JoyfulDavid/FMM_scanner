@@ -1,10 +1,8 @@
-const CACHE_NAME = 'fmm27-scanner-v4';
+const CACHE_NAME = 'fmm27-scanner-v7';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+  './manifest.webmanifest'
 ];
 
 self.addEventListener('install', (event) => {
@@ -25,7 +23,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-
   if (event.request.method === 'POST' && url.searchParams.get('share-target') === '1') {
     event.respondWith((async () => {
       try {
