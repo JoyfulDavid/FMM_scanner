@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fmm27-scanner-v3';
+const CACHE_NAME = 'fmm27-scanner-v4';
 const ASSETS = [
   './',
   './index.html',
