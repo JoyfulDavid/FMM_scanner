@@ -3,1419 +3,212 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="theme-color" content="#1e293b" />
+  <meta name="theme-color" content="#0f172a" />
   <title>FMM27 선수 스캐너</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <!-- 외부 라이브러리: 버전을 고정해서 사용 (첫 실행은 인터넷 필요) -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface2: #334155;
-      --border: #475569;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-dark: #0284c7;
-      --ok: #22c55e;
-      --warn-bg: rgba(250, 204, 21, 0.16);
-      --warn-border: #eab308;
-      --danger: #ef4444;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 76px;
-      line-height: 1.45;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: rgba(30, 41, 59, 0.96);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    header h1 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
-    .badge {
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.15);
-      color: var(--primary);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    main { max-width: 720px; margin: 0 auto; padding: 14px; }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .card h2 { margin: 0 0 10px; font-size: 0.98rem; color: var(--primary); }
-    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .between { justify-content: space-between; }
-    button, .btn {
-      background: var(--surface2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 13px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
-    button.primary { background: var(--primary-dark); border-color: var(--primary); color: #fff; }
-    button.ok { background: #15803d; border-color: var(--ok); color: #fff; }
-    button.danger { background: #991b1b; border-color: var(--danger); color: #fff; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    input, select {
-      background: #0f172a;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 7px 10px;
-      font-size: 0.88rem;
-      width: 100%;
-    }
-    .suspect {
-      background: var(--warn-bg) !important;
-      border-color: var(--warn-border) !important;
-    }
-    .nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 40;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      height: 62px;
-    }
-    .nav button {
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      color: var(--muted);
-      flex-direction: column;
-      gap: 2px;
-      font-size: 0.72rem;
-      padding: 6px 2px;
-    }
-    .nav button.active { color: var(--primary); background: rgba(56, 189, 248, 0.08); }
-    .hidden { display: none !important; }
-    .dropzone {
-      border: 2px dashed var(--primary);
-      border-radius: 12px;
-      padding: 24px 14px;
-      text-align: center;
-      background: rgba(56, 189, 248, 0.05);
-      cursor: pointer;
-    }
-    .img-viewer {
-      position: sticky;
-      top: 52px;
-      z-index: 20;
-      background: #020617;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: auto;
-      max-height: 250px;
-      margin-bottom: 12px;
-      text-align: center;
-    }
-    .img-viewer img { max-width: 100%; transition: transform 0.15s; transform-origin: top left; }
-    .img-viewer.zoomed img { max-width: none; width: 195%; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-    .attr-cell {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px;
-    }
-    .attr-cell label { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); margin-bottom: 3px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .c-green { background: #22c55e; }
-    .c-blue { background: #3b82f6; }
-    .c-orange { background: #f97316; }
-    .c-red { background: #ef4444; }
-    .c-gray { background: #64748b; }
-    .key-tag { color: #38bdf8; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-weight: 600; }
-    .pill { padding: 2px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 600; }
-    .pill-ok { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
-    .pill-warn { background: rgba(234, 179, 8, 0.2); color: #facc15; }
-    .toast {
-      position: fixed;
-      top: 64px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0284c7;
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      z-index: 60;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
-    }
+    body { font-family: 'Inter', 'Noto Sans KR', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .suspect-cell { background-color: rgba(234,179,8,.22) !important; border: 1.5px solid #eab308 !important; }
+    .stat-red { background:#991d25; color:#fff } .stat-orange { background:#ee940c; color:#fff }
+    .stat-blue { background:#263d69; color:#fff } .stat-green { background:#4b8200; color:#fff }
+    .stat-unknown { background:#334155; color:#e2e8f0 }
   </style>
-  <link rel="icon" type="image/png" sizes="32x32" href="./icon-192.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
 </head>
-<body>
-  <header>
-    <h1><img src="./icon-192.png" alt="앱 아이콘" style="width:24px;height:24px;border-radius:6px;vertical-align:middle;" /> FMM27 선수 스캐너 <span class="badge">로컬 전용 · 0원</span></h1>
-    <span id="hdrSnap" style="font-size:0.78rem;color:var(--muted)">스냅샷 로딩 중...</span>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-bold text-white">FM</div>
+      <div>
+        <h1 class="text-base font-bold leading-tight text-white">FMM27 선수 스캐너</h1>
+        <p id="header-subtitle" class="text-xs text-slate-400">사진은 이 기기 밖으로 나가지 않아요</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-install" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white">앱 설치</button>
+      <span id="net-badge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">확인 중</span>
+    </div>
   </header>
 
-  <div id="toast" class="toast hidden"></div>
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 pt-4 pb-28">
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
-  <main>
-    <!-- ① 홈 -->
-    <section id="view-home">
-      <div class="card">
-        <div class="row between">
-          <h2>현재 활성 스냅샷</h2>
-          <button id="installAppBtn" class="primary hidden" onclick="triggerInstallPrompt()">📲 앱 설치</button>
-          <button class="primary" onclick="createNewSnapshot()">+ 새 스냅샷</button>
+    <!-- 홈 -->
+    <section id="view-home" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-700/80 rounded-2xl p-5">
+        <h2 class="text-xl font-bold text-white">시즌 스냅샷</h2>
+        <p class="text-sm text-slate-300 mt-1">선수 화면 2장(프로필 + 포지션)을 올리면 읽어서 표로 만들어 줘요. 의심되는 칸은 노란색으로 보여줍니다.</p>
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button id="btn-new-snapshot" class="p-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">+ 새 스냅샷</button>
+          <button data-go="import" class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-semibold text-sm">사진 올리기</button>
         </div>
-        <div class="grid-2" style="margin-bottom:10px;">
-          <div>
-            <label style="font-size:0.75rem;color:var(--muted)">시즌 라벨</label>
-            <input id="snapLabel" onchange="updateSnapshotMeta()" placeholder="예: 2026-27 시작" />
-          </div>
-          <div>
-            <label style="font-size:0.75rem;color:var(--muted)">게임 기준일</label>
-            <input id="snapDate" type="date" onchange="updateSnapshotMeta()" />
-          </div>
-        </div>
-        <select id="snapSelect" onchange="switchSnapshot(this.value)"></select>
+        <p class="text-xs text-slate-400 mt-3">검수 대기 <span id="home-pending" class="text-amber-300 font-bold">0명</span> · 학습한 숫자 <span id="learned-count" class="text-emerald-400 font-bold">0</span>/10</p>
       </div>
-
-      <div class="card">
-        <h2>진행 현황</h2>
-        <div id="homeStats" style="font-size:0.9rem;margin-bottom:12px;"></div>
-        <div class="row">
-          <button class="primary" onclick="goTab('import')">📷 사진 가져오기</button>
-          <button onclick="goTab('verify')">✅ 확인·수정 (<span id="unverifiedCnt">0</span>)</button>
-          <button class="primary" onclick="loadBaseline14Players()">📊 기준 14명(GK 포함) 불러오기</button>
-          <button onclick="document.getElementById('baselineCsvInput').click()">📄 기준 CSV 파일 불러오기</button>
-          <input id="baselineCsvInput" type="file" accept=".csv,text/csv" class="hidden" onchange="handleBaselineCSVUpload(event)" />
-          <button onclick="loadDemoPlayers()">🧪 샘플 2명 체험</button>
-        </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <h3 class="text-sm font-bold text-slate-200 mb-3">저장된 스냅샷 <span class="text-xs font-normal text-slate-400">(눌러서 선택)</span></h3>
+        <div id="snapshot-list" class="space-y-2.5"></div>
       </div>
-
-      <div class="card">
-        <h2>데이터 백업 / 복원 (브라우저 초기화 대비)</h2>
-        <p style="font-size:0.8rem;color:var(--muted);margin-top:0;">
-          모든 사진과 데이터는 기기 브라우저(IndexedDB)에만 저장되며 외부 서버로 절대 전송되지 않습니다.
-        </p>
-        <div class="row">
-          <button onclick="exportBackupJSON()">💾 전체 백업 저장 (.json)</button>
-          <button onclick="document.getElementById('backupInput').click()">📂 백업 불러오기</button>
-          <input id="backupInput" type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
-        </div>
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 leading-relaxed">
+        <b class="text-slate-200">처음 사용할 때</b><br>
+        숫자 모양은 앱에 들어 있지 않고, 여러분이 확인한 값으로 앱이 배웁니다. 그래서 처음 1~3명은 노란 칸이 많아요.
+        한 명을 [확인 완료]로 저장할 때마다 같은 배치의 나머지 선수 숫자가 자동으로 채워집니다.
       </div>
     </section>
 
-    <!-- ② 가져오기 -->
-    <section id="view-import" class="hidden">
-      <div class="card">
-        <h2>스크린샷 가져오기 (프로필 + 포지션)</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">
-          여러 장을 한꺼번에 선택하면 화면 종류와 선수 이름을 분석해 자동으로 1명씩 묶어줍니다.
-        </p>
-        <div class="dropzone" onclick="document.getElementById('fileInput').click()">
-          <div style="font-size:1.5rem;margin-bottom:6px;">📲</div>
-          <strong>여기를 눌러 스크린샷 선택</strong>
-          <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">권장 해상도: 1972×1248 (비율 좌표 자동 적용)</div>
-        </div>
-        <input id="fileInput" type="file" accept="image/*" multiple class="hidden" onchange="handleFiles(event.target.files)" />
-        <div id="importLog" style="margin-top:12px;font-size:0.82rem;color:var(--primary);"></div>
-      </div>
-
-      <div class="card">
-        <h2>선수별 짝짓기 상태</h2>
-        <div id="pairList" style="font-size:0.84rem;"></div>
-      </div>
-    </section>
-
-    <!-- ③ 확인·수정 -->
-    <section id="view-verify" class="hidden">
-      <div class="row between" style="margin-bottom:8px;">
-        <div class="row">
-          <button onclick="prevPlayer()">◀ 이전</button>
-          <span id="verifyCounter" style="font-size:0.86rem;font-weight:600;">0 / 0</span>
-          <button onclick="nextPlayer()">다음 ▶</button>
-        </div>
-        <div class="row">
-          <button id="toggleImgBtn" onclick="switchVerifyImage()">화면 전환 (프로필/포지션)</button>
-          <button onclick="toggleZoom()">🔍 확대</button>
-        </div>
-      </div>
-
-      <div id="imgViewer" class="img-viewer">
-        <img id="verifyImg" alt="스크린샷 미리보기" />
-      </div>
-
-      <div id="verifyEmpty" class="card hidden">
-        <p style="margin:0;">확인할 선수가 없습니다. [가져오기]에서 스크린샷을 먼저 올려주세요.</p>
-      </div>
-
-      <div id="verifyForm" class="card hidden">
-        <div class="row between" style="margin-bottom:10px;">
-          <h2 id="vPlayerTitle" style="margin:0;">선수 정보 확인</h2>
-          <span id="vFlagBadge" class="pill pill-warn">의심 0칸</span>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:10px;">
-          <div><label style="font-size:0.74rem;color:var(--muted)">이름 (name)</label><input id="f_name" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">생년월일 (dob)</label><input id="f_dob" placeholder="YYYY-MM-DD" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">나이 (age)</label><input id="f_age" type="number" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">국적 (nationality)</label><input id="f_nationality" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">구단 (club)</label><input id="f_club" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">리그 (league)</label><input id="f_league" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">선수단 지위</label><input id="f_squad_status" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">유형 라벨</label><input id="f_player_type" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">별 점수 (0.5 단위)</label><input id="f_stars" type="number" step="0.5" min="0" max="5" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">주발 / 왼·오른발 색</label><input id="f_foot_combo" placeholder="Left | green / yellow" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">시장 가치 (value)</label><input id="f_value_text" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">주급 (wage)</label><input id="f_wage_text" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">계약 만료</label><input id="f_contract_expiry" /></div>
+    <!-- 가져오기 -->
+    <section id="view-import" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-2 mb-4">
           <div>
-            <label style="font-size:0.74rem;color:var(--muted)">자연 포지션 (GK 전환 가능)</label>
-            <input id="f_natural_pos" onchange="renderAttrInputs()" />
+            <h2 class="text-lg font-bold text-white">스크린샷 가져오기</h2>
+            <p class="text-xs text-slate-400 mt-0.5">대상: <span id="import-target" class="text-emerald-400 font-semibold">-</span></p>
           </div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">추천 역할</label><input id="f_recommended_role" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">현재 보는 역할</label><input id="f_viewed_role" /></div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-300 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
+            <input type="checkbox" id="chk-ocr" checked />
+            <span>글자 읽기(OCR) 사용</span>
+          </label>
         </div>
-
-        <div style="margin-bottom:10px;">
-          <label style="font-size:0.74rem;color:var(--muted)">선호 플레이 (일반 및 GK trait: 이름[white|green|red], ; 로 구분)</label>
-          <input id="f_traits" />
-          <div class="row" style="margin-top:6px;">
-            <span style="font-size:0.72rem;color:var(--muted);">GK trait 빠른 추가:</span>
-            <button type="button" style="padding:3px 8px;font-size:0.72rem;" onclick="appendGKTrait('Rushes Out Of Goal[green]')">+ Rushes Out Of Goal</button>
-            <button type="button" style="padding:3px 8px;font-size:0.72rem;" onclick="appendGKTrait('Throws Long[green]')">+ Throws Long</button>
-            <button type="button" style="padding:3px 8px;font-size:0.72rem;" onclick="appendGKTrait('1v1 Keeper[green]')">+ 1v1 Keeper</button>
-            <button type="button" style="padding:3px 8px;font-size:0.72rem;" onclick="appendGKTrait('Puncher[white]')">+ Puncher</button>
+        <label for="file-input" class="block border-2 border-dashed border-slate-700 hover:border-emerald-500 bg-slate-950/60 rounded-2xl p-8 text-center cursor-pointer">
+          <div class="text-2xl text-emerald-400 font-bold mb-1">+</div>
+          <p class="text-sm font-semibold text-white">갤러리에서 스크린샷 여러 장 선택</p>
+          <p class="text-xs text-slate-400 mt-1">프로필(Player Profile)과 포지션(Player Positions) 화면을 한꺼번에 올리면 자동으로 짝을 맞춥니다.</p>
+          <input id="file-input" type="file" accept="image/*" multiple class="hidden" />
+        </label>
+        <div id="import-progress" class="hidden mt-4 bg-slate-800/80 border border-slate-700 rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span id="import-progress-text" class="text-emerald-300">준비 중...</span>
+            <span id="import-progress-pct" class="text-slate-300">0%</span>
           </div>
+          <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden"><div id="import-progress-bar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div></div>
         </div>
-        <div style="margin-bottom:12px;">
-          <label style="font-size:0.74rem;color:var(--muted)">포지션 지도 색 코드 (G1/G/Y/A/O/X)</label>
-          <input id="f_positions_map" />
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-white">이번에 읽은 선수</h3>
+          <button id="btn-go-review" class="hidden px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">확인·수정으로 →</button>
         </div>
-
-        <h2 style="margin-top:12px;">능력치 17칸 (노란 테두리 = 상자 색 범위 불일치 의심, 파란 글씨 = 핵심 능력치)</h2>
-        <div id="attrGrid" class="grid-3" style="margin-bottom:12px;"></div>
-
-        <div class="grid-2" style="margin-bottom:12px;">
-          <div><label style="font-size:0.74rem;color:var(--muted)">컨디션 (%)</label><input id="f_condition_pct" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">사기 (Morale)</label><input id="f_morale" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">폼 (Form)</label><input id="f_form" /></div>
-          <div><label style="font-size:0.74rem;color:var(--muted)">평균 평점 (Av. Rating)</label><input id="f_avg_rating" /></div>
-        </div>
-
-        <div class="row between">
-          <button class="danger" onclick="deleteCurrentPlayer()">삭제</button>
-          <button class="ok" onclick="confirmCurrentPlayer()">✅ 확인 완료 및 템플릿 학습 저장</button>
-        </div>
+        <div id="queue-list" class="space-y-2 text-xs text-slate-400">아직 올린 사진이 없습니다.</div>
       </div>
     </section>
 
-    <!-- ④ 선수단 보기 -->
-    <section id="view-squad" class="hidden">
-      <div class="card">
-        <div class="row between" style="margin-bottom:10px;">
-          <h2 style="margin:0;">선수단 목록</h2>
-          <input id="squadSearch" placeholder="이름·포지션 검색..." style="max-width:190px;" oninput="renderSquadTable()" />
+    <!-- 확인·수정 -->
+    <section id="view-review" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev" class="p-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">◀</button>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="review-title" class="text-base font-bold text-white">선수 없음</span>
+              <span id="review-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300">검수 필요</span>
+            </div>
+            <p id="review-counter" class="text-xs text-slate-400">0 / 0명</p>
+          </div>
+          <button id="btn-next" class="p-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">▶</button>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>상태</th>
-                <th>이름</th>
-                <th>나이</th>
-                <th>자연 포지션</th>
-                <th>별</th>
-                <th>가치</th>
-                <th>관리</th>
-              </tr>
-            </thead>
-            <tbody id="squadTbody"></tbody>
+        <button id="btn-confirm" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">✓ 확인 완료</button>
+      </div>
+      <div id="review-empty" class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+        <p class="text-sm text-slate-300 font-semibold">확인할 선수가 없습니다.</p>
+        <p class="text-xs text-slate-400 mt-1">[가져오기]에서 스크린샷을 먼저 올려 주세요.</p>
+      </div>
+      <div id="review-body" class="hidden space-y-4"></div>
+    </section>
+
+    <!-- 선수단 -->
+    <section id="view-squad" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h2 class="text-lg font-bold text-white">선수단 (<span id="squad-count">0</span>명)</h2>
+          <div class="flex gap-2">
+            <input id="squad-search" type="text" placeholder="이름, 포지션, 역할 검색" class="w-full sm:w-56 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <select id="squad-sort" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+              <option value="name">이름순</option><option value="stars">별 순</option>
+              <option value="age">나이순</option><option value="verified">검수 상태순</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left text-xs">
+            <thead><tr class="bg-slate-800/90 text-slate-300"><th class="p-3">상태</th><th class="p-3">이름</th><th class="p-3">나이</th><th class="p-3">포지션</th><th class="p-3">추천 역할</th><th class="p-3">별</th><th class="p-3">가치</th><th class="p-3 text-right">관리</th></tr></thead>
+            <tbody id="squad-body" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ⑤ 내보내기 -->
-    <section id="view-export" class="hidden">
-      <div class="card">
-        <h2>CSV 내보내기 (기획서 8장 전체 컬럼)</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-top:0;">
-          엑셀·구글 시트 호환 UTF-8 BOM 형식으로 저장됩니다. 확인 완료된 선수뿐 아니라 현재 스냅샷 전체를 출력할 수 있습니다.
-        </p>
-        <div class="row" style="margin-bottom:10px;">
-          <button class="primary" onclick="downloadCSV()">📥 CSV 파일 다운로드</button>
-          <button onclick="copyCSV()">📋 CSV 텍스트 복사</button>
+    <!-- 내보내기 -->
+    <section id="view-export" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-white">CSV 저장 · 백업</h2>
+          <p class="text-xs text-slate-400 mt-1">기획서 8장의 컬럼 순서로 만듭니다. 브라우저 데이터를 지우면 기록이 사라질 수 있으니 백업 파일도 가끔 받아 두세요.</p>
         </div>
-        <textarea id="csvPreview" rows="8" readonly style="width:100%;background:#020617;color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:8px;font-family:monospace;font-size:0.75rem;"></textarea>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-csv-download" class="p-4 rounded-2xl bg-emerald-600 text-white text-left">
+            <div class="text-sm font-bold">📥 CSV 다운로드</div>
+            <div id="export-filename" class="text-xs text-emerald-100 mt-1 font-mono break-all">-</div>
+          </button>
+          <button id="btn-csv-share" class="p-4 rounded-2xl bg-sky-600 text-white text-left">
+            <div class="text-sm font-bold">📤 공유하기 (카톡·드라이브)</div>
+            <div class="text-xs text-sky-100 mt-1">기기의 공유 창을 엽니다</div>
+          </button>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold text-slate-300">CSV 미리보기</span>
+            <button id="btn-csv-copy" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-200">복사</button>
+          </div>
+          <textarea id="csv-preview" readonly rows="7" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-300"></textarea>
+        </div>
+        <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">전체 백업 · 복원</h3>
+            <p class="text-xs text-slate-400">모든 스냅샷과 학습한 숫자를 파일 하나(JSON)로 저장하거나 불러옵니다.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-backup" class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white">백업 저장</button>
+            <label class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-300 cursor-pointer">
+              백업 불러오기<input id="backup-input" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
-  <nav class="nav">
-    <button id="tab-home" class="active" onclick="goTab('home')">🏠<span>홈</span></button>
-    <button id="tab-import" onclick="goTab('import')">📷<span>가져오기</span></button>
-    <button id="tab-verify" onclick="goTab('verify')">✅<span>확인·수정</span></button>
-    <button id="tab-squad" onclick="goTab('squad')">📋<span>선수단</span></button>
-    <button id="tab-export" onclick="goTab('export')">📤<span>내보내기</span></button>
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur border-t border-slate-800 px-2 py-1.5">
+    <div class="max-w-5xl mx-auto grid grid-cols-5 gap-1">
+      <button data-nav="home" class="nav-btn flex flex-col items-center py-2 rounded-xl"><span class="text-base">🏠</span><span class="text-[11px] font-semibold mt-0.5">홈</span></button>
+      <button data-nav="import" class="nav-btn flex flex-col items-center py-2 rounded-xl"><span class="text-base">📷</span><span class="text-[11px] font-semibold mt-0.5">가져오기</span></button>
+      <button data-nav="review" class="nav-btn relative flex flex-col items-center py-2 rounded-xl"><span class="text-base">✅</span><span class="text-[11px] font-semibold mt-0.5">확인·수정</span><span id="nav-dot" class="hidden absolute top-1.5 right-4 w-2 h-2 rounded-full bg-amber-400"></span></button>
+      <button data-nav="squad" class="nav-btn flex flex-col items-center py-2 rounded-xl"><span class="text-base">📋</span><span class="text-[11px] font-semibold mt-0.5">선수단</span></button>
+      <button data-nav="export" class="nav-btn flex flex-col items-center py-2 rounded-xl"><span class="text-base">💾</span><span class="text-[11px] font-semibold mt-0.5">내보내기</span></button>
+    </div>
   </nav>
 
-  <!-- 선택적 로컬 OCR 보조 (오프라인 시 자동 생략) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
-  <script>
-    // === 1. 기획서 5장 자르기 좌표표 (기준 1972 x 1248 비율 변환) ===
-    const BASE_W = 1972, BASE_H = 1248;
-    const COORDS = {
-      profile: {
-        game_date: [1445, 25, 1665, 125],
-        name: [410, 15, 900, 65],
-        age: [590, 165, 710, 215],
-        dob: [585, 222, 715, 258],
-        nationality: [630, 262, 800, 305],
-        caps: [630, 315, 800, 347],
-        value: [850, 165, 985, 215],
-        wage: [1125, 165, 1235, 215],
-        contract_expiry: [1020, 262, 1210, 305],
-        club_league: [800, 395, 1030, 480],
-        squad_status: [870, 493, 1005, 540],
-        player_type: [200, 480, 490, 525],
-        stars: [265, 540, 425, 582],
-        foot_text: [1560, 530, 1715, 580],
-        foot_left: [1397, 556],
-        foot_right: [1880, 556],
-        role_header: [215, 615, 570, 660],
-        pos_summary: [1330, 615, 1945, 660],
-        attr_y: [709, 773, 838, 902, 965, 1027, 1089],
-        attr_cols: [[685, 768], [1280, 1362], [1873, 1960]],
-        band_cols: [[205, 680], [800, 1275], [1395, 1868]]
-      },
-      positions: {
-        natural_pos: [380, 215, 870, 262],
-        proficiency: [570, 297, 680, 335],
-        recommended_role: [470, 500, 780, 545],
-        viewed_role: [495, 660, 760, 697],
-        traits_x: [200, 930],
-        traits_y: [818, 896, 974],
-        map_dots: [
-          ['ST', 1512, 297],
-          ['AML', 1215, 440], ['AMC', 1512, 440], ['AMR', 1808, 440],
-          ['ML', 1215, 582],  ['MC', 1512, 582],  ['MR', 1808, 582],
-          ['WBL', 1215, 724], ['DM', 1512, 724],  ['WBR', 1808, 724],
-          ['DL', 1215, 866],  ['DC', 1512, 866],  ['DR', 1808, 866],
-          ['GK', 1512, 1046]
-        ]
-      }
-    };
-
-    const OUTFIELD_ATTRS = [
-      ['aerial', 'crossing', 'dribbling', 'passing', 'shooting', 'tackling', 'technique'],
-      ['aggression', 'creativity', 'decisions', 'leadership', 'movement', 'positioning', 'teamwork'],
-      ['pace', 'stamina', 'strength']
-    ];
-    const GK_ATTRS = [
-      ['aerial', 'agility', 'communication', 'handling', 'kicking', 'reflexes', 'technique'],
-      ['aggression', 'creativity', 'decisions', 'leadership', 'throwing', 'positioning', 'teamwork'],
-      ['pace', 'stamina', 'strength']
-    ];
-    const ALL_ATTR_KEYS = [
-      'aerial','crossing','dribbling','passing','shooting','tackling','technique',
-      'aggression','creativity','decisions','leadership','movement','positioning','teamwork',
-      'pace','stamina','strength',
-      'agility','communication','handling','kicking','reflexes','throwing'
-    ];
-
-    const CSV_COLUMNS = [
-      'snapshot_id','season_label','game_date',
-      'name','dob','age','nationality','caps','goals',
-      'club','league','squad_status','player_type','stars',
-      'value_text','value_gbp','wage_text','wage_gbp','contract_expiry',
-      'foot','foot_left_color','foot_right_color',
-      'natural_pos','profile_positions','recommended_role','viewed_role',
-      'positions_map','traits','key_attrs',
-      ...ALL_ATTR_KEYS,
-      'condition_pct','morale','form','avg_rating',
-      'flags','verified','source_images'
-    ];
-
-    // === 2. IndexedDB 로컬 저장소 ===
-    let db;
-    let state = {
-      snapshots: [],
-      activeSnapshotId: null,
-      players: [],
-      templates: {}, // 1~20 숫자 벡터 자가 학습 저장소
-      verifyIndex: 0,
-      verifyImgType: 'profile'
-    };
-
-    function initDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open('FMM27ScannerDB', 1);
-        req.onupgradeneeded = (e) => {
-          const d = e.target.result;
-          if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
-        };
-        req.onsuccess = (e) => { db = e.target.result; resolve(); };
-        req.onerror = reject;
-      });
-    }
-
-    async function saveState() {
-      if (!db) return;
-      const tx = db.transaction('kv', 'readwrite');
-      tx.objectStore('kv').put(state, 'appState');
-    }
-
-    async function loadState() {
-      if (!db) return;
-      return new Promise((resolve) => {
-        const tx = db.transaction('kv', 'readonly');
-        const req = tx.objectStore('kv').get('appState');
-        req.onsuccess = () => {
-          if (req.result) state = { ...state, ...req.result };
-          resolve();
-        };
-        req.onerror = () => resolve();
-      });
-    }
-
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      setTimeout(() => t.classList.add('hidden'), 2600);
-    }
-
-    // === 3. 픽셀 색 판독 및 템플릿 매칭 엔진 ===
-    function classifyAttrBoxColor(r, g, b) {
-      if (g > r + 15 && g > b + 15) return 'green';   // 15~20
-      if (b > r + 15 && b > g + 8) return 'blue';     // 10~14
-      if (r > g + 25 && r > b + 40) return 'red';     // 1~4
-      if (r > b + 25 && g > 55) return 'orange';      // 5~9
-      return 'unknown';
-    }
-
-    function checkColorNumberMatch(color, num) {
-      if (!num || num < 1 || num > 20) return false;
-      if (color === 'red') return num >= 1 && num <= 4;
-      if (color === 'orange') return num >= 5 && num <= 9;
-      if (color === 'blue') return num >= 10 && num <= 14;
-      if (color === 'green') return num >= 15 && num <= 20;
-      return true;
-    }
-
-    function classifyFootColor(r, g, b) {
-      if (g > r + 25 && g > b + 20) return 'green';
-      if (r > 160 && g > 140 && b < 110) return 'yellow';
-      if (r > 160 && g > 70 && g <= 140) return 'orange';
-      if (r > g + 45) return 'red';
-      return 'gray';
-    }
-
-    function classifyMapDotColor(r, g, b) {
-      if (g > 180 && r < 110 && b < 110) return 'G1';
-      if (g > r + 20 && g > b + 20) return 'G';
-      if (r > 140 && g > 140 && b < 100) return 'Y';
-      if (r > 170 && g > 110 && g <= 155 && b < 90) return 'A';
-      if (r > 170 && g > 65 && g <= 115 && b < 90) return 'O';
-      return 'X';
-    }
-
-    // 실제 FMM27 스크린샷(1972x1248) 능력치 상자에서 추출한 숫자 프로토타입 (18x20)
-    const FMM27_CROP_TEMPLATES = {"14": {"aspect": 0.866, "vec": [0.0, 0.0, 0.0, 0.23, 0.35, 0.26, 0.13, 0.08, 0.06, 0.06, 0.16, 0.34, 0.35, 0.36, 0.16, 0.07, 0.07, 0.02, 0.0, 0.0, 0.0, 0.56, 0.93, 0.65, 0.33, 0.2, 0.18, 0.31, 0.56, 0.82, 0.83, 0.85, 0.63, 0.39, 0.18, 0.06, 0.0, 0.02, 0.23, 0.79, 1.0, 0.67, 0.33, 0.2, 0.19, 0.65, 0.79, 0.83, 0.91, 0.95, 0.98, 0.9, 0.31, 0.06, 0.11, 0.34, 0.82, 0.98, 1.0, 0.67, 0.25, 0.08, 0.21, 0.59, 0.68, 0.62, 0.7, 0.82, 0.96, 0.97, 0.46, 0.07, 0.38, 0.81, 0.98, 1.0, 1.0, 0.67, 0.23, 0.05, 0.47, 0.66, 0.63, 0.39, 0.23, 0.31, 0.8, 0.98, 0.52, 0.07, 0.39, 0.87, 0.85, 0.9, 1.0, 0.67, 0.23, 0.05, 0.41, 0.63, 0.49, 0.2, 0.16, 0.16, 0.78, 1.0, 0.6, 0.07, 0.31, 0.72, 0.42, 0.73, 1.0, 0.67, 0.23, 0.05, 0.35, 0.54, 0.43, 0.13, 0.1, 0.12, 0.78, 1.0, 0.63, 0.07, 0.04, 0.07, 0.16, 0.71, 1.0, 0.67, 0.23, 0.05, 0.35, 0.49, 0.28, 0.04, 0.04, 0.17, 0.79, 0.99, 0.62, 0.07, 0.0, 0.0, 0.14, 0.71, 1.0, 0.67, 0.24, 0.05, 0.32, 0.37, 0.09, 0.15, 0.22, 0.39, 0.81, 0.96, 0.58, 0.07, 0.0, 0.0, 0.1, 0.7, 1.0, 0.67, 0.32, 0.13, 0.1, 0.1, 0.08, 0.24, 0.32, 0.4, 0.81, 0.89, 0.59, 0.07, 0.0, 0.0, 0.0, 0.66, 0.98, 0.66, 0.33, 0.2, 0.17, 0.17, 0.19, 0.29, 0.32, 0.63, 0.96, 0.92, 0.46, 0.06, 0.0, 0.0, 0.0, 0.56, 0.85, 0.58, 0.31, 0.2, 0.17, 0.17, 0.17, 0.16, 0.19, 0.62, 0.96, 0.88, 0.42, 0.06, 0.0, 0.0, 0.0, 0.54, 0.83, 0.5, 0.19, 0.08, 0.05, 0.05, 0.05, 0.05, 0.32, 0.62, 0.89, 0.59, 0.38, 0.06, 0.0, 0.0, 0.0, 0.54, 0.83, 0.5, 0.17, 0.04, 0.09, 0.11, 0.1, 0.18, 0.46, 0.59, 0.73, 0.52, 0.44, 0.1, 0.0, 0.0, 0.03, 0.65, 0.96, 0.56, 0.18, 0.04, 0.13, 0.17, 0.25, 0.4, 0.5, 0.56, 0.62, 0.5, 0.39, 0.06, 0.0, 0.0, 0.14, 0.71, 1.0, 0.66, 0.23, 0.05, 0.13, 0.26, 0.56, 0.54, 0.31, 0.34, 0.53, 0.52, 0.32, 0.06, 0.0, 0.0, 0.14, 0.71, 1.0, 0.67, 0.31, 0.12, 0.13, 0.53, 0.7, 0.67, 0.6, 0.71, 0.86, 0.85, 0.42, 0.07, 0.0, 0.0, 0.06, 0.61, 0.96, 0.66, 0.33, 0.21, 0.34, 0.71, 0.83, 0.83, 0.83, 0.86, 0.9, 0.86, 0.47, 0.15, 0.0, 0.0, 0.0, 0.54, 0.85, 0.59, 0.28, 0.19, 0.51, 0.67, 0.72, 0.81, 0.79, 0.81, 0.75, 0.69, 0.54, 0.17, 0.0, 0.0, 0.0, 0.23, 0.35, 0.21, 0.07, 0.06, 0.19, 0.27, 0.29, 0.32, 0.28, 0.31, 0.34, 0.28, 0.26, 0.07], "count": 6}, "9": {"aspect": 0.984, "vec": [0.0, 0.0, 0.0, 0.29, 0.42, 0.23, 0.0, 0.0, 0.0, 0.0, 0.0, 0.16, 0.31, 0.42, 0.34, 0.17, 0.0, 0.0, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.0, 0.0, 0.09, 0.61, 0.94, 1.0, 0.86, 0.49, 0.04, 0.0, 0.0, 0.01, 0.45, 0.87, 1.0, 0.54, 0.0, 0.0, 0.0, 0.14, 0.46, 0.77, 1.0, 1.0, 1.0, 0.88, 0.31, 0.02, 0.18, 0.36, 0.84, 1.0, 1.0, 0.54, 0.0, 0.0, 0.02, 0.29, 0.53, 0.81, 0.83, 0.82, 0.89, 0.89, 0.41, 0.03, 0.5, 1.0, 1.0, 1.0, 1.0, 0.54, 0.0, 0.0, 0.23, 0.49, 0.59, 0.8, 0.51, 0.5, 0.68, 0.89, 0.41, 0.03, 0.5, 1.0, 0.75, 0.91, 1.0, 0.54, 0.0, 0.0, 0.26, 0.53, 0.81, 0.62, 0.5, 0.5, 0.68, 0.89, 0.41, 0.03, 0.34, 0.67, 0.22, 0.72, 1.0, 0.54, 0.0, 0.0, 0.05, 0.3, 0.83, 0.58, 0.44, 0.47, 0.68, 0.89, 0.41, 0.03, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.0, 0.16, 0.49, 0.52, 0.35, 0.5, 0.74, 0.89, 0.36, 0.03, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.0, 0.35, 0.5, 0.59, 0.52, 0.88, 0.99, 0.87, 0.16, 0.0, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.12, 0.41, 0.47, 0.55, 0.54, 0.91, 1.0, 0.68, 0.08, 0.0, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.01, 0.39, 0.5, 0.41, 0.34, 0.45, 0.82, 0.94, 0.89, 0.2, 0.0, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.01, 0.39, 0.5, 0.41, 0.09, 0.09, 0.45, 0.7, 0.89, 0.42, 0.04, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.01, 0.39, 0.5, 0.49, 0.41, 0.41, 0.49, 0.68, 0.98, 0.81, 0.24, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.01, 0.58, 0.84, 0.84, 0.58, 0.5, 0.5, 0.59, 0.94, 0.9, 0.37, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.01, 0.66, 0.99, 0.99, 0.62, 0.49, 0.5, 0.67, 0.99, 0.61, 0.07, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.37, 0.6, 0.6, 0.44, 0.14, 0.43, 0.68, 0.91, 0.45, 0.03, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.1, 0.31, 0.5, 0.47, 0.37, 0.74, 0.89, 0.89, 0.41, 0.03, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.0, 0.14, 0.46, 0.5, 0.54, 0.91, 1.0, 0.88, 0.31, 0.02, 0.0, 0.0, 0.0, 0.69, 1.0, 0.54, 0.0, 0.0, 0.0, 0.0, 0.09, 0.4, 0.54, 0.91, 0.9, 0.46, 0.04, 0.0, 0.0, 0.0, 0.0, 0.29, 0.42, 0.23, 0.0, 0.0, 0.0, 0.0, 0.0, 0.16, 0.22, 0.38, 0.42, 0.1, 0.0, 0.0], "count": 2}, "10": {"aspect": 0.734, "vec": [0.0, 0.0, 0.17, 0.24, 0.38, 0.24, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.34, 0.37, 0.14, 0.0, 0.0, 0.0, 0.0, 0.34, 0.48, 0.76, 0.94, 0.58, 0.5, 0.5, 0.5, 0.5, 0.5, 0.64, 0.96, 0.97, 0.83, 0.5, 0.25, 0.0, 0.0, 0.44, 0.7, 0.9, 0.96, 0.7, 0.48, 0.48, 0.49, 0.51, 0.74, 0.94, 1.0, 1.0, 1.0, 0.86, 0.26, 0.02, 0.09, 0.26, 0.5, 0.59, 0.59, 0.41, 0.09, 0.09, 0.24, 0.46, 0.86, 0.97, 0.83, 0.82, 0.81, 0.58, 0.41, 0.03, 0.25, 0.5, 0.5, 0.5, 0.5, 0.32, 0.0, 0.0, 0.0, 0.22, 0.71, 0.89, 0.51, 0.42, 0.2, 0.42, 0.41, 0.03, 0.22, 0.48, 0.46, 0.49, 0.5, 0.32, 0.0, 0.0, 0.0, 0.22, 0.71, 0.87, 0.45, 0.24, 0.01, 0.35, 0.37, 0.03, 0.05, 0.21, 0.08, 0.35, 0.5, 0.32, 0.0, 0.0, 0.07, 0.51, 0.93, 0.63, 0.28, 0.0, 0.0, 0.06, 0.06, 0.0, 0.0, 0.0, 0.0, 0.32, 0.5, 0.32, 0.0, 0.01, 0.33, 0.93, 0.99, 0.51, 0.11, 0.09, 0.09, 0.09, 0.03, 0.0, 0.0, 0.0, 0.0, 0.32, 0.5, 0.32, 0.0, 0.23, 0.52, 0.94, 0.83, 0.54, 0.47, 0.47, 0.47, 0.47, 0.16, 0.0, 0.0, 0.0, 0.0, 0.32, 0.5, 0.32, 0.0, 0.29, 0.63, 0.96, 0.79, 0.5, 0.41, 0.35, 0.41, 0.5, 0.36, 0.03, 0.0, 0.0, 0.0, 0.32, 0.5, 0.32, 0.12, 0.37, 0.78, 1.0, 0.79, 0.43, 0.06, 0.0, 0.15, 0.48, 0.42, 0.07, 0.0, 0.0, 0.0, 0.32, 0.5, 0.32, 0.32, 0.5, 0.77, 0.82, 0.57, 0.39, 0.01, 0.0, 0.02, 0.4, 0.46, 0.14, 0.0, 0.0, 0.0, 0.32, 0.5, 0.5, 0.41, 0.5, 0.6, 0.7, 0.5, 0.32, 0.01, 0.0, 0.01, 0.39, 0.48, 0.2, 0.0, 0.0, 0.0, 0.32, 0.5, 0.66, 0.5, 0.5, 0.31, 0.34, 0.5, 0.17, 0.0, 0.0, 0.01, 0.39, 0.5, 0.25, 0.0, 0.0, 0.0, 0.32, 0.5, 0.66, 0.5, 0.5, 0.23, 0.22, 0.5, 0.37, 0.01, 0.0, 0.01, 0.4, 0.46, 0.16, 0.0, 0.0, 0.0, 0.32, 0.5, 0.66, 0.5, 0.5, 0.23, 0.22, 0.5, 0.39, 0.01, 0.0, 0.14, 0.48, 0.46, 0.15, 0.0, 0.0, 0.0, 0.32, 0.5, 0.66, 0.5, 0.5, 0.23, 0.09, 0.44, 0.47, 0.33, 0.32, 0.39, 0.5, 0.41, 0.03, 0.0, 0.0, 0.0, 0.32, 0.51, 0.67, 0.5, 0.5, 0.23, 0.01, 0.3, 0.5, 0.5, 0.5, 0.5, 0.44, 0.24, 0.02, 0.0, 0.0, 0.0, 0.12, 0.57, 0.68, 0.5, 0.5, 0.23, 0.0, 0.03, 0.19, 0.49, 0.49, 0.4, 0.14, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.14, 0.2, 0.2, 0.09, 0.0, 0.0, 0.05, 0.21, 0.19, 0.04, 0.0, 0.0, 0.0], "count": 2}, "12": {"aspect": 0.876, "vec": [0.0, 0.0, 0.0, 0.19, 0.31, 0.15, 0.05, 0.07, 0.09, 0.1, 0.16, 0.18, 0.29, 0.33, 0.22, 0.13, 0.04, 0.0, 0.0, 0.08, 0.09, 0.62, 0.92, 0.55, 0.19, 0.21, 0.27, 0.4, 0.58, 0.66, 0.86, 0.88, 0.8, 0.64, 0.12, 0.0, 0.0, 0.15, 0.46, 0.85, 1.0, 0.61, 0.22, 0.22, 0.28, 0.55, 0.66, 0.85, 1.0, 0.98, 0.93, 0.77, 0.2, 0.0, 0.12, 0.37, 0.8, 0.9, 0.95, 0.55, 0.12, 0.13, 0.23, 0.48, 0.65, 0.8, 0.85, 0.81, 0.87, 0.7, 0.15, 0.0, 0.38, 0.87, 0.89, 0.89, 0.89, 0.42, 0.0, 0.0, 0.2, 0.41, 0.61, 0.64, 0.51, 0.53, 0.69, 0.69, 0.12, 0.0, 0.38, 0.86, 0.7, 0.82, 0.89, 0.42, 0.0, 0.0, 0.21, 0.46, 0.52, 0.48, 0.46, 0.49, 0.63, 0.63, 0.1, 0.0, 0.24, 0.6, 0.29, 0.68, 0.89, 0.42, 0.0, 0.0, 0.25, 0.58, 0.63, 0.45, 0.43, 0.47, 0.62, 0.58, 0.08, 0.0, 0.02, 0.14, 0.12, 0.66, 0.89, 0.46, 0.02, 0.02, 0.29, 0.61, 0.66, 0.44, 0.29, 0.52, 0.72, 0.62, 0.1, 0.0, 0.0, 0.02, 0.07, 0.65, 0.89, 0.5, 0.1, 0.16, 0.39, 0.69, 0.68, 0.48, 0.34, 0.61, 0.82, 0.69, 0.17, 0.0, 0.0, 0.0, 0.0, 0.63, 0.89, 0.5, 0.13, 0.19, 0.38, 0.72, 0.72, 0.46, 0.3, 0.6, 0.79, 0.68, 0.19, 0.02, 0.0, 0.0, 0.03, 0.64, 0.89, 0.5, 0.18, 0.23, 0.52, 0.73, 0.58, 0.25, 0.16, 0.57, 0.73, 0.64, 0.16, 0.05, 0.0, 0.08, 0.11, 0.66, 0.89, 0.49, 0.12, 0.15, 0.48, 0.59, 0.43, 0.14, 0.14, 0.58, 0.7, 0.71, 0.22, 0.08, 0.0, 0.1, 0.11, 0.66, 0.89, 0.49, 0.11, 0.12, 0.41, 0.51, 0.43, 0.36, 0.5, 0.65, 0.62, 0.66, 0.52, 0.25, 0.0, 0.1, 0.11, 0.66, 0.89, 0.5, 0.11, 0.12, 0.36, 0.49, 0.49, 0.49, 0.59, 0.64, 0.53, 0.64, 0.63, 0.27, 0.0, 0.1, 0.11, 0.66, 0.89, 0.5, 0.11, 0.12, 0.35, 0.53, 0.66, 0.6, 0.57, 0.61, 0.53, 0.64, 0.48, 0.14, 0.0, 0.1, 0.11, 0.66, 0.89, 0.5, 0.11, 0.11, 0.15, 0.32, 0.49, 0.34, 0.2, 0.45, 0.54, 0.58, 0.2, 0.05, 0.0, 0.03, 0.1, 0.66, 0.89, 0.55, 0.19, 0.19, 0.17, 0.35, 0.52, 0.46, 0.41, 0.67, 0.76, 0.69, 0.2, 0.02, 0.0, 0.0, 0.05, 0.64, 0.92, 0.59, 0.22, 0.23, 0.32, 0.39, 0.52, 0.56, 0.58, 0.83, 0.86, 0.67, 0.24, 0.02, 0.0, 0.0, 0.0, 0.54, 0.89, 0.49, 0.21, 0.21, 0.32, 0.33, 0.37, 0.47, 0.54, 0.75, 0.67, 0.48, 0.19, 0.07, 0.0, 0.0, 0.0, 0.19, 0.31, 0.15, 0.08, 0.07, 0.12, 0.14, 0.14, 0.14, 0.19, 0.24, 0.24, 0.13, 0.03, 0.0], "count": 9}, "8": {"aspect": 0.969, "vec": [0.0, 0.0, 0.0, 0.33, 0.45, 0.2, 0.0, 0.0, 0.0, 0.0, 0.08, 0.42, 0.45, 0.44, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.05, 0.37, 0.95, 1.0, 0.98, 0.41, 0.19, 0.0, 0.0, 0.0, 0.0, 0.12, 0.78, 1.0, 0.45, 0.0, 0.0, 0.0, 0.56, 0.99, 1.0, 1.0, 1.0, 1.0, 0.82, 0.07, 0.0, 0.03, 0.21, 0.81, 0.98, 1.0, 0.45, 0.0, 0.0, 0.04, 0.75, 1.0, 0.97, 0.95, 0.95, 0.99, 0.98, 0.32, 0.0, 0.42, 0.88, 1.0, 1.0, 1.0, 0.45, 0.0, 0.02, 0.64, 0.95, 0.95, 0.44, 0.19, 0.2, 0.82, 1.0, 0.35, 0.0, 0.51, 1.0, 0.85, 0.95, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.82, 0.07, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.47, 0.89, 0.24, 0.75, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.82, 0.07, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.08, 0.15, 0.04, 0.73, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.82, 0.07, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.62, 0.67, 0.22, 0.02, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.02, 0.02, 0.0, 0.0, 0.01, 0.13, 0.81, 0.97, 0.31, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.07, 0.73, 0.97, 0.81, 0.06, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.17, 0.87, 0.93, 0.59, 0.02, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.54, 1.0, 0.65, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.01, 0.52, 0.95, 0.98, 0.27, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.15, 0.85, 1.0, 0.98, 0.22, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.25, 0.75, 0.98, 0.76, 0.47, 0.25, 0.19, 0.07, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.07, 0.73, 1.0, 1.0, 0.98, 0.95, 0.95, 0.95, 0.37, 0.01, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.66, 0.96, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.75, 0.07, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.67, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.82, 0.3, 0.0, 0.0, 0.0, 0.33, 0.45, 0.2, 0.0, 0.0, 0.13, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.17, 0.01], "count": 1}, "11": {"aspect": 0.817, "vec": [0.0, 0.0, 0.0, 0.21, 0.35, 0.21, 0.0, 0.0, 0.0, 0.0, 0.02, 0.13, 0.29, 0.35, 0.17, 0.11, 0.0, 0.0, 0.0, 0.21, 0.26, 0.74, 0.96, 0.6, 0.26, 0.26, 0.26, 0.35, 0.52, 0.72, 0.93, 0.96, 0.86, 0.72, 0.23, 0.0, 0.0, 0.26, 0.64, 0.91, 0.96, 0.6, 0.3, 0.3, 0.33, 0.58, 0.67, 0.85, 1.0, 1.0, 1.0, 0.9, 0.36, 0.0, 0.12, 0.28, 0.74, 0.78, 0.71, 0.35, 0.05, 0.08, 0.31, 0.49, 0.57, 0.8, 0.88, 0.89, 0.98, 0.89, 0.31, 0.0, 0.34, 0.67, 0.67, 0.67, 0.67, 0.3, 0.0, 0.01, 0.26, 0.33, 0.38, 0.68, 0.67, 0.67, 0.9, 0.79, 0.12, 0.0, 0.34, 0.66, 0.37, 0.57, 0.67, 0.3, 0.0, 0.0, 0.12, 0.31, 0.51, 0.6, 0.67, 0.66, 0.78, 0.6, 0.12, 0.0, 0.23, 0.44, 0.1, 0.49, 0.67, 0.3, 0.0, 0.0, 0.0, 0.15, 0.74, 0.67, 0.63, 0.52, 0.62, 0.59, 0.12, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.0, 0.0, 0.0, 0.16, 0.62, 0.69, 0.53, 0.48, 0.61, 0.58, 0.1, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.0, 0.0, 0.04, 0.54, 0.72, 0.77, 0.48, 0.6, 0.62, 0.39, 0.02, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.0, 0.05, 0.36, 0.6, 0.71, 0.56, 0.38, 0.61, 0.6, 0.34, 0.01, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.0, 0.06, 0.59, 0.67, 0.66, 0.37, 0.3, 0.57, 0.67, 0.53, 0.03, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.04, 0.2, 0.59, 0.67, 0.48, 0.11, 0.06, 0.36, 0.63, 0.59, 0.13, 0.01, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.09, 0.34, 0.67, 0.76, 0.46, 0.28, 0.28, 0.33, 0.59, 0.65, 0.39, 0.14, 0.0, 0.0, 0.0, 0.49, 0.67, 0.3, 0.09, 0.35, 0.85, 1.0, 0.66, 0.36, 0.33, 0.34, 0.5, 0.67, 0.53, 0.24, 0.0, 0.0, 0.0, 0.49, 0.67, 0.36, 0.2, 0.35, 0.85, 0.99, 0.66, 0.35, 0.32, 0.34, 0.58, 0.66, 0.27, 0.03, 0.0, 0.0, 0.0, 0.49, 0.67, 0.43, 0.33, 0.34, 0.65, 0.73, 0.44, 0.19, 0.09, 0.29, 0.59, 0.61, 0.15, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.43, 0.33, 0.34, 0.42, 0.61, 0.39, 0.27, 0.24, 0.49, 0.64, 0.58, 0.11, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.43, 0.33, 0.33, 0.33, 0.51, 0.38, 0.33, 0.36, 0.61, 0.66, 0.53, 0.03, 0.0, 0.0, 0.0, 0.0, 0.49, 0.67, 0.4, 0.28, 0.33, 0.33, 0.28, 0.16, 0.31, 0.36, 0.6, 0.5, 0.28, 0.01, 0.0, 0.0, 0.0, 0.0, 0.21, 0.28, 0.13, 0.04, 0.14, 0.13, 0.01, 0.02, 0.13, 0.15, 0.26, 0.24, 0.04, 0.0, 0.0], "count": 3}, "13": {"aspect": 0.807, "vec": [0.0, 0.0, 0.0, 0.08, 0.17, 0.15, 0.17, 0.12, 0.1, 0.1, 0.06, 0.0, 0.06, 0.2, 0.23, 0.19, 0.11, 0.04, 0.0, 0.0, 0.03, 0.39, 0.76, 0.6, 0.47, 0.31, 0.25, 0.25, 0.22, 0.35, 0.55, 0.52, 0.62, 0.53, 0.27, 0.08, 0.0, 0.0, 0.36, 0.78, 0.97, 0.77, 0.5, 0.31, 0.25, 0.25, 0.27, 0.58, 0.76, 0.81, 0.71, 0.69, 0.34, 0.09, 0.12, 0.44, 0.75, 0.99, 0.97, 0.63, 0.31, 0.12, 0.06, 0.11, 0.28, 0.61, 0.77, 0.88, 0.85, 0.69, 0.44, 0.1, 0.33, 0.98, 1.0, 1.0, 0.82, 0.52, 0.25, 0.06, 0.0, 0.11, 0.35, 0.77, 0.75, 0.75, 0.8, 0.79, 0.46, 0.1, 0.33, 0.98, 0.85, 0.82, 0.77, 0.52, 0.25, 0.06, 0.0, 0.14, 0.46, 0.75, 0.7, 0.62, 0.7, 0.84, 0.44, 0.1, 0.23, 0.8, 0.52, 0.61, 0.73, 0.52, 0.25, 0.06, 0.0, 0.16, 0.53, 0.5, 0.45, 0.5, 0.64, 0.69, 0.29, 0.09, 0.0, 0.28, 0.27, 0.59, 0.73, 0.52, 0.25, 0.06, 0.0, 0.2, 0.5, 0.35, 0.3, 0.5, 0.69, 0.7, 0.32, 0.08, 0.0, 0.23, 0.25, 0.59, 0.75, 0.53, 0.25, 0.06, 0.03, 0.39, 0.51, 0.47, 0.51, 0.69, 0.88, 0.9, 0.52, 0.08, 0.0, 0.23, 0.25, 0.59, 0.89, 0.65, 0.33, 0.09, 0.13, 0.5, 0.62, 0.56, 0.52, 0.7, 0.89, 0.94, 0.6, 0.09, 0.0, 0.07, 0.2, 0.59, 0.92, 0.77, 0.5, 0.26, 0.46, 0.72, 0.7, 0.51, 0.46, 0.54, 0.78, 0.92, 0.53, 0.1, 0.0, 0.0, 0.02, 0.47, 0.9, 0.77, 0.5, 0.31, 0.57, 0.75, 0.71, 0.48, 0.3, 0.46, 0.69, 0.88, 0.47, 0.11, 0.0, 0.0, 0.0, 0.34, 0.72, 0.59, 0.32, 0.13, 0.31, 0.54, 0.56, 0.52, 0.43, 0.49, 0.65, 0.9, 0.69, 0.29, 0.0, 0.0, 0.0, 0.34, 0.67, 0.52, 0.25, 0.06, 0.2, 0.39, 0.5, 0.45, 0.34, 0.5, 0.65, 0.91, 0.73, 0.31, 0.0, 0.05, 0.05, 0.51, 0.72, 0.52, 0.25, 0.06, 0.19, 0.35, 0.49, 0.51, 0.46, 0.5, 0.64, 0.87, 0.6, 0.21, 0.0, 0.23, 0.25, 0.59, 0.83, 0.56, 0.25, 0.06, 0.04, 0.16, 0.3, 0.34, 0.32, 0.47, 0.67, 0.7, 0.49, 0.12, 0.0, 0.23, 0.25, 0.59, 0.92, 0.64, 0.27, 0.06, 0.0, 0.07, 0.28, 0.36, 0.43, 0.62, 0.79, 0.69, 0.46, 0.1, 0.0, 0.09, 0.21, 0.59, 0.92, 0.77, 0.44, 0.2, 0.15, 0.21, 0.45, 0.49, 0.5, 0.65, 0.73, 0.69, 0.41, 0.09, 0.0, 0.0, 0.03, 0.47, 0.81, 0.66, 0.47, 0.31, 0.25, 0.25, 0.31, 0.33, 0.31, 0.48, 0.6, 0.6, 0.27, 0.08, 0.0, 0.0, 0.0, 0.09, 0.22, 0.15, 0.17, 0.12, 0.1, 0.1, 0.06, 0.02, 0.11, 0.18, 0.19, 0.19, 0.11, 0.04], "count": 4}, "16": {"aspect": 0.989, "vec": [0.0, 0.0, 0.0, 0.3, 0.42, 0.22, 0.0, 0.0, 0.0, 0.0, 0.09, 0.32, 0.42, 0.42, 0.22, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.0, 0.07, 0.18, 0.43, 0.82, 1.0, 1.0, 0.78, 0.33, 0.03, 0.0, 0.0, 0.08, 0.38, 0.82, 1.0, 0.51, 0.0, 0.0, 0.09, 0.44, 0.93, 1.0, 1.0, 1.0, 1.0, 0.93, 0.26, 0.0, 0.18, 0.43, 0.86, 0.98, 1.0, 0.51, 0.0, 0.0, 0.21, 0.66, 0.98, 0.85, 0.65, 0.66, 0.88, 1.0, 0.48, 0.02, 0.5, 1.0, 1.0, 1.0, 1.0, 0.51, 0.0, 0.01, 0.45, 0.91, 0.96, 0.49, 0.01, 0.01, 0.61, 1.0, 0.55, 0.05, 0.5, 1.0, 0.81, 0.93, 1.0, 0.51, 0.0, 0.01, 0.46, 0.9, 0.79, 0.24, 0.0, 0.01, 0.47, 1.0, 0.71, 0.19, 0.4, 0.78, 0.26, 0.74, 1.0, 0.51, 0.0, 0.01, 0.51, 0.83, 0.77, 0.19, 0.0, 0.01, 0.47, 1.0, 0.72, 0.19, 0.04, 0.09, 0.02, 0.7, 1.0, 0.51, 0.0, 0.01, 0.52, 0.69, 0.46, 0.09, 0.06, 0.07, 0.51, 1.0, 0.69, 0.19, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.5, 0.58, 0.29, 0.26, 0.32, 0.32, 0.67, 0.98, 0.55, 0.17, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.3, 0.38, 0.27, 0.27, 0.34, 0.42, 0.7, 0.76, 0.43, 0.17, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.26, 0.33, 0.27, 0.27, 0.36, 0.61, 0.76, 0.85, 0.41, 0.17, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.26, 0.33, 0.27, 0.16, 0.21, 0.45, 0.65, 0.91, 0.52, 0.18, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.26, 0.33, 0.27, 0.06, 0.24, 0.32, 0.47, 0.72, 0.6, 0.19, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.0, 0.26, 0.55, 0.58, 0.33, 0.32, 0.33, 0.26, 0.62, 0.64, 0.27, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.0, 0.2, 0.59, 0.87, 0.56, 0.33, 0.27, 0.19, 0.63, 0.61, 0.2, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.0, 0.19, 0.64, 0.97, 0.7, 0.22, 0.07, 0.35, 0.67, 0.52, 0.07, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.0, 0.15, 0.67, 1.0, 0.9, 0.71, 0.67, 0.79, 0.88, 0.47, 0.04, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.24, 0.56, 0.99, 1.0, 1.0, 1.0, 1.0, 0.97, 0.48, 0.1, 0.0, 0.0, 0.0, 0.7, 1.0, 0.51, 0.0, 0.01, 0.26, 0.39, 0.62, 0.86, 1.0, 1.0, 0.93, 0.66, 0.35, 0.1, 0.0, 0.0, 0.0, 0.3, 0.42, 0.22, 0.0, 0.0, 0.11, 0.14, 0.14, 0.32, 0.42, 0.42, 0.38, 0.17, 0.05, 0.0], "count": 3}, "7": {"aspect": 0.914, "vec": [0.0, 0.0, 0.0, 0.27, 0.42, 0.27, 0.14, 0.03, 0.0, 0.0, 0.09, 0.22, 0.28, 0.33, 0.27, 0.14, 0.14, 0.05, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.02, 0.09, 0.4, 0.56, 0.67, 0.77, 0.73, 0.45, 0.33, 0.11, 0.0, 0.15, 0.44, 0.85, 1.0, 0.63, 0.33, 0.08, 0.09, 0.4, 0.66, 0.67, 0.71, 0.9, 1.0, 0.93, 0.47, 0.11, 0.17, 0.56, 0.89, 1.0, 1.0, 0.63, 0.33, 0.08, 0.18, 0.5, 0.69, 0.66, 0.68, 0.77, 0.95, 0.96, 0.51, 0.11, 0.45, 1.0, 1.0, 1.0, 1.0, 0.63, 0.33, 0.08, 0.35, 0.67, 0.7, 0.6, 0.33, 0.35, 0.82, 1.0, 0.61, 0.14, 0.45, 1.0, 0.8, 0.84, 1.0, 0.63, 0.33, 0.08, 0.35, 0.67, 0.53, 0.48, 0.31, 0.23, 0.69, 1.0, 0.78, 0.28, 0.31, 0.67, 0.33, 0.65, 1.0, 0.63, 0.33, 0.09, 0.4, 0.67, 0.4, 0.26, 0.2, 0.13, 0.68, 1.0, 0.78, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.09, 0.52, 0.67, 0.23, 0.0, 0.0, 0.12, 0.68, 1.0, 0.78, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.09, 0.5, 0.61, 0.18, 0.0, 0.0, 0.12, 0.68, 1.0, 0.78, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.3, 0.38, 0.12, 0.0, 0.01, 0.2, 0.71, 0.98, 0.75, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.26, 0.33, 0.12, 0.0, 0.02, 0.38, 0.76, 0.93, 0.67, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.26, 0.33, 0.12, 0.0, 0.04, 0.39, 0.75, 0.91, 0.67, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.26, 0.33, 0.12, 0.03, 0.24, 0.43, 0.68, 0.72, 0.67, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.23, 0.33, 0.3, 0.26, 0.32, 0.44, 0.64, 0.67, 0.67, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.1, 0.34, 0.53, 0.47, 0.33, 0.43, 0.51, 0.67, 0.66, 0.28, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.09, 0.39, 0.64, 0.45, 0.17, 0.21, 0.57, 0.67, 0.49, 0.14, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.09, 0.49, 0.66, 0.59, 0.45, 0.55, 0.86, 0.88, 0.53, 0.11, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.09, 0.42, 0.66, 0.67, 0.67, 0.78, 1.0, 0.97, 0.55, 0.17, 0.0, 0.0, 0.0, 0.63, 1.0, 0.63, 0.33, 0.08, 0.22, 0.35, 0.4, 0.55, 0.67, 0.78, 0.93, 0.72, 0.5, 0.15, 0.0, 0.0, 0.0, 0.27, 0.42, 0.27, 0.14, 0.04, 0.11, 0.14, 0.14, 0.22, 0.28, 0.33, 0.38, 0.28, 0.26, 0.06], "count": 3}, "15": {"aspect": 1.0, "vec": [0.0, 0.0, 0.0, 0.31, 0.42, 0.19, 0.0, 0.0, 0.0, 0.0, 0.27, 0.42, 0.42, 0.42, 0.09, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.06, 0.21, 0.73, 1.0, 1.0, 0.98, 0.39, 0.17, 0.0, 0.0, 0.01, 0.22, 0.57, 0.89, 1.0, 0.45, 0.0, 0.0, 0.26, 0.99, 1.0, 1.0, 1.0, 1.0, 0.99, 0.9, 0.22, 0.0, 0.22, 0.65, 0.89, 1.0, 1.0, 0.45, 0.0, 0.01, 0.44, 1.0, 0.94, 0.68, 0.65, 0.66, 0.93, 1.0, 0.35, 0.0, 0.51, 1.0, 1.0, 1.0, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.82, 0.27, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.51, 1.0, 0.93, 0.98, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.37, 0.01, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.35, 0.67, 0.27, 0.78, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.78, 0.96, 0.29, 0.0, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.73, 0.74, 0.04, 0.0, 0.0, 0.02, 0.78, 1.0, 0.35, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.13, 0.13, 0.0, 0.0, 0.02, 0.26, 0.85, 0.93, 0.25, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.07, 0.82, 1.0, 0.78, 0.02, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 0.11, 0.83, 0.99, 0.74, 0.02, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.73, 0.97, 0.78, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.0, 0.1, 0.48, 0.96, 0.98, 0.38, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.01, 0.6, 0.96, 0.99, 0.81, 0.12, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.0, 0.18, 0.91, 0.97, 0.63, 0.18, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.0, 0.17, 0.73, 0.99, 0.96, 0.83, 0.71, 0.65, 0.65, 0.23, 0.0, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.01, 0.47, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.54, 0.04, 0.0, 0.0, 0.0, 0.73, 1.0, 0.45, 0.0, 0.02, 0.78, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.81, 0.3, 0.0, 0.0, 0.0, 0.31, 0.42, 0.19, 0.0, 0.01, 0.33, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.15, 0.0], "count": 1}};
-
-    function extractDigitVector(ctx, rx, ry, rw, rh) {
-      const imgData = ctx.getImageData(rx, ry, rw, rh).data;
-      let minX = rw, maxX = -1, minY = rh, maxY = -1;
-      const mask = new Uint8Array(rw * rh);
-      for (let y = 0; y < rh; y++) {
-        for (let x = 0; x < rw; x++) {
-          const idx = (y * rw + x) * 4;
-          const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
-          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-          if (mn > 175 && (mx - mn) < 60) {
-            mask[y * rw + x] = 1;
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
-          }
-        }
-      }
-      if (maxX < minX || maxY < minY || (maxX - minX + 1) < 3) {
-        return { vec: new Array(360).fill(0), inkRatio: 0, widthRatio: 0 };
-      }
-      const x0 = Math.max(0, minX - 1), x1 = Math.min(rw - 1, maxX + 1);
-      const y0 = Math.max(0, minY - 1), y1 = Math.min(rh - 1, maxY + 1);
-      const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-
-      const subC = document.createElement('canvas');
-      subC.width = cw; subC.height = ch;
-      const sCtx = subC.getContext('2d');
-      const sImg = sCtx.createImageData(cw, ch);
-      let inkPx = 0;
-      for (let y = 0; y < ch; y++) {
-        for (let x = 0; x < cw; x++) {
-          const on = mask[(y0 + y) * rw + (x0 + x)] ? 255 : 0;
-          if (on) inkPx++;
-          const o = (y * cw + x) * 4;
-          sImg.data[o] = on; sImg.data[o + 1] = on; sImg.data[o + 2] = on; sImg.data[o + 3] = 255;
-        }
-      }
-      sCtx.putImageData(sImg, 0, 0);
-
-      const normC = document.createElement('canvas');
-      normC.width = 18; normC.height = 20;
-      const nCtx = normC.getContext('2d');
-      nCtx.drawImage(subC, 0, 0, 18, 20);
-      const nData = nCtx.getImageData(0, 0, 18, 20).data;
-      const vec = new Array(360);
-      for (let i = 0; i < 360; i++) {
-        vec[i] = Math.round((nData[i * 4] / 255) * 100) / 100;
-      }
-      return {
-        vec,
-        inkRatio: inkPx / (cw * ch),
-        widthRatio: cw / Math.max(1, ch)
-      };
-    }
-
-    function matchTemplate(feat, colorHint) {
-      if (!feat || feat.inkRatio < 0.08) return null;
-      let bestNum = null, bestScore = -1e9;
-
-      for (const [kStr, proto] of Object.entries(FMM27_CROP_TEMPLATES)) {
-        const n = Number(kStr);
-        const learnedVec = state.templates[n];
-        const targetVec = (learnedVec && learnedVec.length === 360) ? learnedVec : proto.vec;
-        let dot = 0, nA = 0, nB = 0, mse = 0;
-        for (let i = 0; i < 360; i++) {
-          const a = feat.vec[i] || 0;
-          const b = targetVec[i] || 0;
-          dot += a * b;
-          nA += a * a;
-          nB += b * b;
-          const d = a - b;
-          mse += d * d;
-        }
-        mse /= 360;
-        const cos = (nA > 0 && nB > 0) ? (dot / (Math.sqrt(nA) * Math.sqrt(nB))) : 0;
-        const aspDiff = Math.abs((feat.widthRatio || 0) - (proto.aspect || 0.8));
-        const colorBonus = (colorHint && colorHint !== 'unknown')
-          ? (checkColorNumberMatch(colorHint, n) ? 0.35 : -0.35)
-          : 0;
-        const score = cos - 1.2 * mse - 0.15 * aspDiff + colorBonus;
-        if (score > bestScore) {
-          bestScore = score;
-          bestNum = n;
-        }
-      }
-      return bestNum;
-    }
-
-    function fallbackNumFromFeature(feat, color) {
-      return matchTemplate(feat, color) ?? '';
-    }
-
-    function parseMoneyGBP(txt) {
-      if (!txt) return '';
-      const m = String(txt).replace(/,/g, '').match(/([\d.]+)\s*([MK])?/i);
-      if (!m) return '';
-      let val = parseFloat(m[1]);
-      if (m[2]?.toUpperCase() === 'M') val *= 1_000_000;
-      if (m[2]?.toUpperCase() === 'K') val *= 1_000;
-      return Math.round(val);
-    }
-
-    // === 4. 이미지 처리 및 자동 짝짓기 ===
-    async function analyzeScreenshot(file) {
-      const dataUrl = await new Promise((res) => {
-        const reader = new FileReader();
-        reader.onload = () => res(reader.result);
-        reader.readAsDataURL(file);
-      });
-      const img = await new Promise((res) => {
-        const i = new Image();
-        i.onload = () => res(i);
-        i.src = dataUrl;
-      });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = img.width;
-      canvas.height = img.height;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(img, 0, 0);
-
-      const sx = (x) => Math.round((x / BASE_W) * img.width);
-      const sy = (y) => Math.round((y / BASE_H) * img.height);
-
-      // 화면 종류 판별: 포지션 화면은 우측에 초록색 피치(x=1500, y=500 부근)가 존재
-      const pitchPx = ctx.getImageData(sx(1500), sy(500), 1, 1).data;
-      const isPositions = (pitchPx[1] > pitchPx[0] + 20 && pitchPx[1] > pitchPx[2] + 15);
-      const screenType = isPositions ? 'positions' : 'profile';
-
-      // OCR 보조 (이름 추출용)
-      let detectedName = file.name.replace(/\.[^.]+$/, '');
-      if (window.Tesseract) {
-        try {
-          const crop = document.createElement('canvas');
-          const [x1, y1, x2, y2] = COORDS.profile.name;
-          crop.width = sx(x2 - x1);
-          crop.height = sy(y2 - y1);
-          crop.getContext('2d').drawImage(canvas, sx(x1), sy(y1), crop.width, crop.height, 0, 0, crop.width, crop.height);
-          const ocr = await Tesseract.recognize(crop, 'eng');
-          const cleaned = ocr.data.text.replace(/[^a-zA-Z\s'-]/g, '').trim();
-          if (cleaned.length >= 3) detectedName = cleaned;
-        } catch (e) {}
-      }
-
-      if (screenType === 'profile') {
-        // 골키퍼 판별: OCR 이름/역할 또는 골키퍼 능력치 영역 특징으로 판별
-        const isGK = /goalkeeper|\bgk\b/i.test(detectedName);
-        const attrLayout = isGK ? GK_ATTRS : OUTFIELD_ATTRS;
-        // 별 5개 채움 비율 판독
-        const [bx1, by1, bx2, by2] = COORDS.profile.stars;
-        const starData = ctx.getImageData(sx(bx1), sy(by1), sx(bx2 - bx1), sy(by2 - by1)).data;
-        let orangePx = 0, totalStarPx = 0;
-        for (let i = 0; i < starData.length; i += 4) {
-          const [r, g, b] = [starData[i], starData[i+1], starData[i+2]];
-          if (r > 180 && g > 80 && g < 165 && b < 80) orangePx++;
-          if ((r > 180 && g > 80 && b < 80) || (r > 95 && g > 95 && b > 95 && Math.abs(r - b) < 25)) totalStarPx++;
-        }
-        const rawStars = totalStarPx > 0 ? (orangePx / totalStarPx) * 5 : 3.0;
-        const stars = Math.min(5, Math.max(0.5, Math.round(rawStars * 2) / 2));
-
-        // 왼발·오른발 아이콘 색
-        const lPx = ctx.getImageData(sx(COORDS.profile.foot_left[0]), sy(COORDS.profile.foot_left[1]), 1, 1).data;
-        const rPx = ctx.getImageData(sx(COORDS.profile.foot_right[0]), sy(COORDS.profile.foot_right[1]), 1, 1).data;
-        const foot_left_color = classifyFootColor(lPx[0], lPx[1], lPx[2]);
-        const foot_right_color = classifyFootColor(rPx[0], rPx[1], rPx[2]);
-
-        // 능력치 17칸 상자 색 & 숫자 추출 + 파란 띠 강조
-        const attrs = {};
-        const attrMeta = {};
-        const key_attrs = [];
-        for (let c = 0; c < 3; c++) {
-          const rows = c < 2 ? 7 : 3;
-          const [cx1, cx2] = COORDS.profile.attr_cols[c];
-          const [bxStart, bxEnd] = COORDS.profile.band_cols[c];
-          for (let r = 0; r < rows; r++) {
-            const key = attrLayout[c][r];
-            const cy = COORDS.profile.attr_y[r];
-            const boxPx = ctx.getImageData(sx(cx1 + 8), sy(cy - 18), 1, 1).data;
-            const boxColor = classifyAttrBoxColor(boxPx[0], boxPx[1], boxPx[2]);
-            const feat = extractDigitVector(ctx, sx(cx1 + 10), sy(cy - 20), sx(cx2 - cx1 - 20), sy(40));
-            const matched = matchTemplate(feat, boxColor);
-            const val = matched !== null ? matched : fallbackNumFromFeature(feat, boxColor);
-            attrs[key] = val;
-            attrMeta[key] = { boxColor, vec: Array.from(feat.vec), suspect: matched === null };
-
-            // 파란 띠 확인
-            const bandPx = ctx.getImageData(sx(bxStart + 10), sy(cy - 18), 1, 1).data;
-            if (bandPx[2] > bandPx[0] + 25 && bandPx[2] > 85) key_attrs.push(key);
-          }
-        }
-
-        return {
-          screenType,
-          name: detectedName,
-          dataUrl,
-          fileName: file.name,
-          stars,
-          foot_left_color,
-          foot_right_color,
-          attrs,
-          attrMeta,
-          key_attrs: key_attrs.join(';')
-        };
-      } else {
-        // 포지션 지도 14점 색 판독
-        const mapParts = [];
-        for (const [posCode, mx, my] of COORDS.positions.map_dots) {
-          const p = ctx.getImageData(sx(mx), sy(my), 1, 1).data;
-          const code = classifyMapDotColor(p[0], p[1], p[2]);
-          if (code !== 'X') mapParts.push(`${posCode}:${code}`);
-        }
-        // 선호 플레이 글자색 판독 (일반 + GK trait 포함 최대 3줄)
-        const hasGKDot = mapParts.some(x => x.startsWith('GK:'));
-        const traitColors = [];
-        for (const ty of COORDS.positions.traits_y) {
-          const rowData = ctx.getImageData(sx(210), sy(ty - 12), sx(450), sy(24)).data;
-          let gCnt = 0, rCnt = 0, wCnt = 0;
-          for (let i = 0; i < rowData.length; i += 4) {
-            const [r, g, b] = [rowData[i], rowData[i+1], rowData[i+2]];
-            if (g > 170 && r < 120) gCnt++;
-            else if (r > 180 && g < 110) rCnt++;
-            else if (r > 180 && g > 180 && b > 180) wCnt++;
-          }
-          if (gCnt + rCnt + wCnt > 30) {
-            const col = gCnt > wCnt && gCnt > rCnt ? 'green' : (rCnt > wCnt ? 'red' : 'white');
-            const prefix = hasGKDot ? 'GK Trait' : 'Trait';
-            traitColors.push(`${prefix} ${traitColors.length + 1}[${col}]`);
-          }
-        }
-        return {
-          screenType,
-          name: detectedName,
-          dataUrl,
-          fileName: file.name,
-          positions_map: mapParts.join(';'),
-          traits: traitColors.join(';')
-        };
-      }
-    }
-
-    async function handleFiles(fileList) {
-      const files = Array.from(fileList || []);
-      if (!files.length) return;
-      const log = document.getElementById('importLog');
-      log.textContent = `${files.length}장 분석 중...`;
-
-      for (const file of files) {
-        const res = await analyzeScreenshot(file);
-        let target = state.players.find(
-          (p) => p.snapshot_id === state.activeSnapshotId && p.name.toLowerCase() === res.name.toLowerCase()
-        );
-        if (!target) {
-          target = createEmptyPlayer(res.name);
-          state.players.push(target);
-        }
-        if (res.screenType === 'profile') {
-          target.profileImg = res.dataUrl;
-          target.stars = res.stars;
-          target.foot_left_color = res.foot_left_color;
-          target.foot_right_color = res.foot_right_color;
-          target.foot = res.foot_left_color === 'green' && res.foot_right_color !== 'green' ? 'Left' : 'Right';
-          target.key_attrs = res.key_attrs;
-          target.attrMeta = res.attrMeta;
-          Object.assign(target, res.attrs);
-        } else {
-          target.posImg = res.dataUrl;
-          target.positions_map = res.positions_map;
-          if (!target.traits) target.traits = res.traits;
-        }
-        const imgs = new Set((target.source_images || '').split(';').filter(Boolean));
-        imgs.add(res.fileName);
-        target.source_images = Array.from(imgs).join(';');
-        recomputeFlags(target);
-      }
-
-      await saveState();
-      log.textContent = `완료! ${files.length}장 처리 및 자동 짝짓기가 끝났습니다.`;
-      renderAll();
-      showToast('스크린샷 분석 완료');
-    }
-
-    function createEmptyPlayer(name) {
-      const snap = getActiveSnapshot();
-      const obj = {
-        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        snapshot_id: snap.id,
-        season_label: snap.label,
-        game_date: snap.gameDate,
-        name: name || 'Unknown Player',
-        dob: '', age: '', nationality: '', caps: '0', goals: '0',
-        club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup',
-        player_type: '', stars: 3.0,
-        value_text: '', value_gbp: '', wage_text: '', wage_gbp: '', contract_expiry: '',
-        foot: 'Right', foot_left_color: 'yellow', foot_right_color: 'green',
-        natural_pos: '', profile_positions: '', recommended_role: '', viewed_role: '',
-        positions_map: '', traits: '', key_attrs: '',
-        condition_pct: '100', morale: 'Good', form: '', avg_rating: '',
-        flags: '[]', verified: false, source_images: '',
-        profileImg: '', posImg: '', attrMeta: {}
-      };
-      ALL_ATTR_KEYS.forEach((k) => { obj[k] = ''; });
-      return obj;
-    }
-
-    function recomputeFlags(p) {
-      const flags = [];
-      const isGK = (p.natural_pos || '').toLowerCase().includes('goalkeeper');
-      const set = isGK ? GK_ATTRS : OUTFIELD_ATTRS;
-      for (let c = 0; c < 3; c++) {
-        const rows = c < 2 ? 7 : 3;
-        for (let r = 0; r < rows; r++) {
-          const k = set[c][r];
-          const val = Number(p[k]);
-          const meta = p.attrMeta?.[k];
-          if (!val || val < 1 || val > 20) flags.push(`${k}:범위오류`);
-          else if (meta && !checkColorNumberMatch(meta.boxColor, val)) flags.push(`${k}:색불일치`);
-        }
-      }
-      if (p.dob && p.game_date && p.age) {
-        const gd = new Date(p.game_date), bd = new Date(p.dob);
-        if (!isNaN(gd) && !isNaN(bd)) {
-          let calcAge = gd.getFullYear() - bd.getFullYear();
-          const m = gd.getMonth() - bd.getMonth();
-          if (m < 0 || (m === 0 && gd.getDate() < bd.getDate())) calcAge--;
-          if (calcAge !== Number(p.age)) flags.push(`age:생년월일불일치(${calcAge})`);
-        }
-      }
-      if (!p.profileImg || !p.posImg) flags.push('pair:2장미완성');
-      p.flags = JSON.stringify(flags);
-      return flags;
-    }
-
-    // === 5. 내장 샘플 데이터 (기획서 8장 예시 기반) ===
-    const BASELINE_14_PLAYERS = [{"name": "Luca Williams-Barnett", "age": 17, "dob": "2008-10-01", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "", "stars": 3, "value": "£11M", "wage": "£19.5K", "contract_expiry": "2028-06-30", "natural_pos": "Attacking Midfielder (Centre)", "recommended_role": "Advanced Playmaker", "traits": "Tries Killer Balls Often[?];Argues With Officials[?];Dives Into Tackles[?]", "aerial": 6, "crossing": 14, "dribbling": 12, "passing": 13, "shooting": 9, "tackling": 5, "technique": 15, "aggression": 15, "creativity": 14, "decisions": 12, "leadership": 4, "movement": 10, "positioning": 5, "teamwork": 10, "pace": 15, "stamina": 11, "strength": 7, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Good"}, {"name": "Luca Weinhandl", "age": 17, "dob": "2009-01-11", "nationality": "오스트리아", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 3.5, "value": "£5M", "wage": "£1.9K", "contract_expiry": "2027-06-30", "natural_pos": "Midfielder (Centre)", "recommended_role": "Deep Lying Playmaker", "traits": "", "aerial": 14, "crossing": 11, "dribbling": 11, "passing": 12, "shooting": 8, "tackling": 13, "technique": 11, "aggression": 11, "creativity": 11, "decisions": 12, "leadership": 8, "movement": 11, "positioning": 10, "teamwork": 14, "pace": 11, "stamina": 12, "strength": 13, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Very Good"}, {"name": "Dastan Satpayev", "age": 17, "dob": "2008-08-12", "nationality": "카자흐스탄", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 4, "value": "£14M", "wage": "£20K", "contract_expiry": "2031-06-30", "natural_pos": "Striker", "recommended_role": "Advanced Forward", "traits": "Stops Play[?]", "aerial": 10, "crossing": 10, "dribbling": 11, "passing": 11, "shooting": 14, "tackling": 6, "technique": 13, "aggression": 7, "creativity": 12, "decisions": 12, "leadership": 8, "movement": 12, "positioning": 6, "teamwork": 11, "pace": 14, "stamina": 12, "strength": 8, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Superb"}, {"name": "Marli Salmon", "age": 16, "dob": "2009-08-29", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 3.5, "value": "£8.75M", "wage": "£4.1K", "contract_expiry": "2029-06-30", "natural_pos": "Defender (Centre)", "recommended_role": "Ball Playing Defender", "traits": "Tries Long Range Passes[?]", "aerial": 14, "crossing": 6, "dribbling": 9, "passing": 12, "shooting": 7, "tackling": 12, "technique": 13, "aggression": 12, "creativity": 10, "decisions": 11, "leadership": 8, "movement": 9, "positioning": 11, "teamwork": 13, "pace": 12, "stamina": 12, "strength": 11, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 93, "morale": "Superb"}, {"name": "Jan-Luca Riedl", "age": 17, "dob": "2009-05-29", "nationality": "독일", "squad_status": "Backup", "player_type": "Youth player", "stars": 2.5, "value": "£1.7M", "wage": "£1.3K", "contract_expiry": "2027-06-30", "natural_pos": "Defender (Centre)", "recommended_role": "Ball Playing Defender", "traits": "Knocks Ball Past Opponent[?];Moves Ball To Right Foot Before Dribble Attempt[?]", "aerial": 11, "crossing": 6, "dribbling": 9, "passing": 12, "shooting": 7, "tackling": 11, "technique": 12, "aggression": 12, "creativity": 10, "decisions": 9, "leadership": 10, "movement": 6, "positioning": 9, "teamwork": 12, "pace": 12, "stamina": 12, "strength": 11, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Good"}, {"name": "Jack Porter", "age": 18, "dob": "2008-07-15", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "Youth player", "stars": 2, "value": "£4.7M", "wage": "£1.8K", "contract_expiry": "2028-06-30", "natural_pos": "Goalkeeper", "recommended_role": "Goalkeeper", "traits": "", "aerial": 11, "crossing": "", "dribbling": "", "passing": "", "shooting": "", "tackling": "", "technique": 8, "aggression": 5, "creativity": 9, "decisions": 11, "leadership": 6, "movement": "", "positioning": 9, "teamwork": 10, "pace": 9, "stamina": 9, "strength": 8, "agility": 15, "communication": 5, "handling": 11, "kicking": 11, "reflexes": 13, "throwing": 8, "condition_pct": 100, "morale": "Very Good"}, {"name": "Abdellah Ouazane", "age": 17, "dob": "2009-01-15", "nationality": "모로코", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 3.5, "value": "£12M", "wage": "£4.3K", "contract_expiry": "2028-06-30", "natural_pos": "Attacking Midfielder (Centre)", "recommended_role": "Advanced Playmaker", "traits": "Shoots From Distance[white];Stops Play[green]", "aerial": 12, "crossing": 15, "dribbling": 15, "passing": 13, "shooting": 10, "tackling": 6, "technique": 17, "aggression": 7, "creativity": 11, "decisions": 12, "leadership": 5, "movement": 12, "positioning": 6, "teamwork": 10, "pace": 12, "stamina": 7, "strength": 8, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Very Good"}, {"name": "Rio Ngumoha", "age": 17, "dob": "2008-08-29", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 4.5, "value": "£32.5M", "wage": "£1.4K", "contract_expiry": "2028-06-30", "natural_pos": "Winger (Left)", "recommended_role": "Inside Forward", "traits": "", "aerial": 6, "crossing": 14, "dribbling": 16, "passing": 12, "shooting": 10, "tackling": 7, "technique": 17, "aggression": 8, "creativity": 13, "decisions": 14, "leadership": 3, "movement": 15, "positioning": 7, "teamwork": 13, "pace": 14, "stamina": 9, "strength": 9, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Good"}, {"name": "Jorthy Mokio", "age": 18, "dob": "2008-02-29", "nationality": "콩고민주공화국 (DR Congolese)", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 4.5, "value": "£14.75M", "wage": "£21.5K", "contract_expiry": "2031-06-30", "natural_pos": "Defensive Midfielder (Centre)", "recommended_role": "Roaming Playmaker", "traits": "Knocks Ball Past Opponent[white];Moves Ball To Left Foot Before Dribble Attempt[white]", "aerial": 12, "crossing": 14, "dribbling": 12, "passing": 14, "shooting": 8, "tackling": 11, "technique": 14, "aggression": 11, "creativity": 13, "decisions": 13, "leadership": 7, "movement": 11, "positioning": 10, "teamwork": 12, "pace": 13, "stamina": 15, "strength": 12, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Very Good"}, {"name": "Louis Lemke", "age": 16, "dob": "2009-10-08", "nationality": "독일", "squad_status": "Backup", "player_type": "", "stars": 2.5, "value": "£4.5M", "wage": "£4.9K", "contract_expiry": "2028-06-30", "natural_pos": "Full-Back (Left)", "recommended_role": "Wing-Back", "traits": "Knocks Ball Past Opponent[white]", "aerial": 9, "crossing": 10, "dribbling": 10, "passing": 9, "shooting": 7, "tackling": 11, "technique": 12, "aggression": 11, "creativity": 9, "decisions": 9, "leadership": 3, "movement": 9, "positioning": 8, "teamwork": 12, "pace": 13, "stamina": 14, "strength": 8, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Good"}, {"name": "Ryan Kavuma-McQueen", "age": 17, "dob": "2009-01-01", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 3.5, "value": "£10.75M", "wage": "£2.5K", "contract_expiry": "2028-06-30", "natural_pos": "Winger (Left)", "recommended_role": "Inside Forward", "traits": "Argues With Officials[white];Plays No Through Balls[white];Dives Into Tackles[white]", "aerial": 7, "crossing": 11, "dribbling": 15, "passing": 9, "shooting": 13, "tackling": 8, "technique": 14, "aggression": 15, "creativity": 12, "decisions": 12, "leadership": 5, "movement": 11, "positioning": 6, "teamwork": 9, "pace": 15, "stamina": 13, "strength": 7, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 85, "morale": "Superb"}, {"name": "Max Dowman", "age": 16, "dob": "2009-12-31", "nationality": "잉글랜드", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 4.5, "value": "£31.5M", "wage": "£10K", "contract_expiry": "2029-06-30", "natural_pos": "Attacking Midfielder (Centre)", "recommended_role": "Advanced Playmaker", "traits": "Gets Forward Whenever Possible[white];Tries Killer Balls Often[green]", "aerial": 11, "crossing": 14, "dribbling": 16, "passing": 14, "shooting": 12, "tackling": 7, "technique": 16, "aggression": 12, "creativity": 16, "decisions": 15, "leadership": 7, "movement": 14, "positioning": 7, "teamwork": 12, "pace": 13, "stamina": 13, "strength": 9, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Very Good"}, {"name": "Nathan De Cat", "age": 18, "dob": "2008-07-19", "nationality": "벨기에", "squad_status": "Backup", "player_type": "Wonderkid", "stars": 4, "value": "£12.5M", "wage": "£41K", "contract_expiry": "2031-06-30", "natural_pos": "Defensive Midfielder (Centre)", "recommended_role": "Roaming Playmaker", "traits": "Tries Killer Balls Often[green];Stops Play[green]", "aerial": 14, "crossing": 9, "dribbling": 10, "passing": 12, "shooting": 8, "tackling": 11, "technique": 13, "aggression": 12, "creativity": 12, "decisions": 12, "leadership": 10, "movement": 12, "positioning": 12, "teamwork": 14, "pace": 11, "stamina": 14, "strength": 13, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Very Good"}, {"name": "Christopher Cupps", "age": 18, "dob": "2008-05-26", "nationality": "미국", "squad_status": "Backup", "player_type": "Youth player", "stars": 2.5, "value": "£4.1M", "wage": "£1.7K", "contract_expiry": "2028-12-31", "natural_pos": "Defender (Centre)", "recommended_role": "Central Defender", "traits": "Moves Ball To Right Foot Before Dribble Attempt[white];Dives Into Tackles[white]", "aerial": 15, "crossing": 5, "dribbling": 6, "passing": 11, "shooting": 9, "tackling": 9, "technique": 8, "aggression": 10, "creativity": 12, "decisions": 11, "leadership": 10, "movement": 9, "positioning": 10, "teamwork": 15, "pace": 11, "stamina": 8, "strength": 10, "agility": "", "communication": "", "handling": "", "kicking": "", "reflexes": "", "throwing": "", "condition_pct": 100, "morale": "Good"}];
-
-    async function applyBaselineRecords(records, labelText = '기준 CSV') {
-      const snap = getActiveSnapshot();
-      // 동일 스냅샷의 기존 기준/샘플 중복 제거 후 최신 기준으로 채움
-      state.players = state.players.filter(p => p.snapshot_id !== snap.id);
-      let count = 0;
-      for (const rec of records) {
-        const p = {
-          ...createEmptyPlayer(rec.name),
-          ...rec,
-          snapshot_id: snap.id,
-          season_label: snap.label,
-          game_date: snap.gameDate,
-          value_text: rec.value || rec.value_text || '',
-          value_gbp: parseMoneyGBP(rec.value || rec.value_text || ''),
-          wage_text: rec.wage || rec.wage_text || '',
-          wage_gbp: parseMoneyGBP(rec.wage || rec.wage_text || '')
-        };
-        recomputeFlags(p);
-        state.players.push(p);
-        count++;
-      }
-      state.verifyIndex = 0;
-      await saveState();
-      renderAll();
-      renderSquadTable();
-      goTab('squad');
-      showToast(`${labelText} ${count}명 불러오기 완료! (선수단 탭으로 이동)`);
-    }
-
-    async function loadBaseline14Players() {
-      await applyBaselineRecords(BASELINE_14_PLAYERS, '기준 14명');
-    }
-
-    function handleBaselineCSVUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const text = String(reader.result || '').replace(/^\uFEFF/, '');
-        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) {
-          showToast('CSV에 데이터가 없습니다.');
-          return;
-        }
-        const splitCSVLine = (line) => {
-          const out = [];
-          let cur = '', inQ = false;
-          for (let i = 0; i < line.length; i++) {
-            const ch = line[i];
-            if (ch === '"') {
-              if (inQ && line[i+1] === '"') { cur += '"'; i++; }
-              else inQ = !inQ;
-            } else if (ch === ',' && !inQ) {
-              out.push(cur); cur = '';
-            } else cur += ch;
-          }
-          out.push(cur);
-          return out;
-        };
-        const headers = splitCSVLine(lines[0]).map(h => h.trim());
-        const parsed = [];
-        for (let i = 1; i < lines.length; i++) {
-          const cols = splitCSVLine(lines[i]);
-          if (!cols.length || !cols[0]) continue;
-          const rowObj = {};
-          headers.forEach((h, idx) => {
-            rowObj[h] = (cols[idx] ?? '').trim();
-          });
-          parsed.push(rowObj);
-        }
-        await applyBaselineRecords(parsed, file.name);
-      };
-      reader.readAsText(file, 'utf-8');
-    }
-
-    async function loadDemoPlayers() {
-      const snap = getActiveSnapshot();
-      const samples = [
-        {
-          name: 'Max Dowman', dob: '2009-12-31', age: 16, nationality: '잉글랜드', caps: 0, goals: 0,
-          club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup', player_type: 'Wonderkid',
-          stars: 4.5, value_text: '£31.5M', value_gbp: 31500000, wage_text: '£10K', wage_gbp: 10000,
-          contract_expiry: '2029-06-30', foot: 'Left', foot_left_color: 'green', foot_right_color: 'yellow',
-          natural_pos: 'Attacking Midfielder (Centre)', profile_positions: 'Attacking Midfielder (Right/Centre)',
-          recommended_role: 'Advanced Playmaker', viewed_role: 'Advanced Playmaker',
-          positions_map: 'AMC:G1;AMR:G;MC:G;AML:Y;ML:Y;MR:Y',
-          traits: 'Gets Forward Whenever Possible[white];Tries Killer Balls Often[green]',
-          key_attrs: 'passing;creativity;decisions;movement',
-          aerial: 11, crossing: 14, dribbling: 16, passing: 14, shooting: 12, tackling: 7, technique: 16,
-          aggression: 12, creativity: 16, decisions: 15, leadership: 7, movement: 14, positioning: 7, teamwork: 12,
-          pace: 13, stamina: 13, strength: 9,
-          condition_pct: '100', morale: 'Very Good', source_images: '655.jpg;657.jpg'
-        },
-        {
-          name: 'Nathan De Cat', dob: '2008-07-19', age: 18, nationality: '벨기에', caps: 1, goals: 0,
-          club: 'Notts Co', league: 'Sky Bet League One', squad_status: 'Backup', player_type: 'Wonderkid',
-          stars: 4.0, value_text: '£12.5M', value_gbp: 12500000, wage_text: '£41K', wage_gbp: 41000,
-          contract_expiry: '2031-06-30', foot: 'Right', foot_left_color: 'yellow', foot_right_color: 'green',
-          natural_pos: 'Defensive Midfielder (Centre)', profile_positions: 'Defensive Midfielder/Midfielder (Centre)',
-          recommended_role: 'Roaming Playmaker', viewed_role: 'Roaming Playmaker',
-          positions_map: 'DM:G1;MC:G;AMC:Y;AML:O;ML:O;DC:O',
-          traits: 'Tries Killer Balls Often[green];Stops Play[green]',
-          key_attrs: 'passing;creativity;decisions;movement;teamwork;stamina',
-          aerial: 14, crossing: 9, dribbling: 10, passing: 12, shooting: 8, tackling: 11, technique: 13,
-          aggression: 12, creativity: 12, decisions: 12, leadership: 10, movement: 12, positioning: 12, teamwork: 14,
-          pace: 11, stamina: 14, strength: 13,
-          condition_pct: '100', morale: 'Very Good', source_images: '659.jpg;661.jpg'
-        }
-      ];
-
-      for (const s of samples) {
-        const exists = state.players.some(p => p.snapshot_id === snap.id && p.name === s.name);
-        if (!exists) {
-          const p = { ...createEmptyPlayer(s.name), ...s };
-          recomputeFlags(p);
-          state.players.push(p);
-        }
-      }
-      await saveState();
-      renderAll();
-      showToast('샘플 선수 2명이 추가되었습니다');
-    }
-
-    // === 6. 스냅샷 & UI 렌더링 ===
-    function getActiveSnapshot() {
-      let s = state.snapshots.find(x => x.id === state.activeSnapshotId);
-      if (!s) {
-        s = { id: '2026-27-start', label: '2026-27 시작', gameDate: '2026-07-21' };
-        state.snapshots.push(s);
-        state.activeSnapshotId = s.id;
-      }
-      return s;
-    }
-
-    function getSnapshotPlayers() {
-      return state.players.filter(p => p.snapshot_id === state.activeSnapshotId);
-    }
-
-    async function createNewSnapshot() {
-      const label = prompt('새 스냅샷 시즌 라벨을 입력하세요 (예: 2026-27 종료)');
-      if (!label) return;
-      const id = 'snap_' + Date.now();
-      state.snapshots.push({ id, label, gameDate: new Date().toISOString().slice(0, 10) });
-      state.activeSnapshotId = id;
-      await saveState();
-      renderAll();
-    }
-
-    async function switchSnapshot(id) {
-      state.activeSnapshotId = id;
-      state.verifyIndex = 0;
-      await saveState();
-      renderAll();
-    }
-
-    async function updateSnapshotMeta() {
-      const s = getActiveSnapshot();
-      s.label = document.getElementById('snapLabel').value;
-      s.gameDate = document.getElementById('snapDate').value;
-      getSnapshotPlayers().forEach(p => {
-        p.season_label = s.label;
-        p.game_date = s.gameDate;
-      });
-      await saveState();
-      renderAll();
-    }
-
-    function goTab(tab) {
-      ['home', 'import', 'verify', 'squad', 'export'].forEach(t => {
-        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-      });
-      if (tab === 'verify') renderVerify();
-      if (tab === 'squad') renderSquadTable();
-      if (tab === 'export') renderExportPreview();
-    }
-
-    function renderAll() {
-      const s = getActiveSnapshot();
-      document.getElementById('hdrSnap').textContent = `${s.label} (${s.gameDate})`;
-      document.getElementById('snapLabel').value = s.label;
-      document.getElementById('snapDate').value = s.gameDate;
-
-      const sel = document.getElementById('snapSelect');
-      sel.innerHTML = state.snapshots.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${x.label} (${x.gameDate})</option>`).join('');
-
-      const list = getSnapshotPlayers();
-      const verified = list.filter(p => p.verified).length;
-      document.getElementById('unverifiedCnt').textContent = list.length - verified;
-      document.getElementById('homeStats').innerHTML =
-        `등록 선수: <strong>${list.length}명</strong> · 확인 완료: <strong style="color:var(--ok)">${verified}명</strong> · 남은 선수: <strong style="color:#facc15">${list.length - verified}명</strong> · 학습된 숫자 템플릿: <strong>${Object.keys(state.templates).length}/20개</strong>`;
-
-      document.getElementById('pairList').innerHTML = list.length
-        ? list.map(p => `<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--border);">
-            <span><strong>${p.name}</strong></span>
-            <span>${p.profileImg ? '프로필✅' : '프로필❌'} / ${p.posImg ? '포지션✅' : '포지션❌'}</span>
-          </div>`).join('')
-        : '<span style="color:var(--muted)">아직 등록된 선수가 없습니다.</span>';
-    }
-
-    // === 7. 확인·수정 화면 ===
-    function renderVerify() {
-      const list = getSnapshotPlayers();
-      const emptyEl = document.getElementById('verifyEmpty');
-      const formEl = document.getElementById('verifyForm');
-      if (!list.length) {
-        emptyEl.classList.remove('hidden');
-        formEl.classList.add('hidden');
-        document.getElementById('verifyCounter').textContent = '0 / 0';
-        return;
-      }
-      if (state.verifyIndex >= list.length) state.verifyIndex = list.length - 1;
-      if (state.verifyIndex < 0) state.verifyIndex = 0;
-
-      emptyEl.classList.add('hidden');
-      formEl.classList.remove('hidden');
-      const p = list[state.verifyIndex];
-      const flags = recomputeFlags(p);
-
-      document.getElementById('verifyCounter').textContent = `${state.verifyIndex + 1} / ${list.length}`;
-      document.getElementById('vPlayerTitle').textContent = `${p.name} ${p.verified ? '✅' : ''}`;
-      const badge = document.getElementById('vFlagBadge');
-      badge.textContent = flags.length ? `의심 ${flags.length}건` : '검증 통과';
-      badge.className = 'pill ' + (flags.length ? 'pill-warn' : 'pill-ok');
-
-      const imgSrc = state.verifyImgType === 'profile' ? (p.profileImg || p.posImg) : (p.posImg || p.profileImg);
-      const imgEl = document.getElementById('verifyImg');
-      if (imgSrc) {
-        imgEl.src = imgSrc;
-        document.getElementById('imgViewer').classList.remove('hidden');
-      } else {
-        document.getElementById('imgViewer').classList.add('hidden');
-      }
-
-      document.getElementById('f_name').value = p.name || '';
-      document.getElementById('f_dob').value = p.dob || '';
-      document.getElementById('f_age').value = p.age || '';
-      document.getElementById('f_nationality').value = p.nationality || '';
-      document.getElementById('f_club').value = p.club || '';
-      document.getElementById('f_league').value = p.league || '';
-      document.getElementById('f_squad_status').value = p.squad_status || '';
-      document.getElementById('f_player_type').value = p.player_type || '';
-      document.getElementById('f_stars').value = p.stars || '';
-      document.getElementById('f_foot_combo').value = `${p.foot || 'Right'} | ${p.foot_left_color || ''} / ${p.foot_right_color || ''}`;
-      document.getElementById('f_value_text').value = p.value_text || '';
-      document.getElementById('f_wage_text').value = p.wage_text || '';
-      document.getElementById('f_contract_expiry').value = p.contract_expiry || '';
-      document.getElementById('f_natural_pos').value = p.natural_pos || '';
-      document.getElementById('f_recommended_role').value = p.recommended_role || '';
-      document.getElementById('f_viewed_role').value = p.viewed_role || '';
-      document.getElementById('f_traits').value = p.traits || '';
-      document.getElementById('f_positions_map').value = p.positions_map || '';
-      document.getElementById('f_condition_pct').value = p.condition_pct || '';
-      document.getElementById('f_morale').value = p.morale || '';
-      document.getElementById('f_form').value = p.form || '';
-      document.getElementById('f_avg_rating').value = p.avg_rating || '';
-
-      renderAttrInputs();
-    }
-
-    function renderAttrInputs() {
-      const list = getSnapshotPlayers();
-      if (!list.length) return;
-      const p = list[state.verifyIndex];
-      const natPos = document.getElementById('f_natural_pos').value;
-      const isGK = natPos.toLowerCase().includes('goalkeeper');
-      const set = isGK ? GK_ATTRS : OUTFIELD_ATTRS;
-      const keySet = new Set((p.key_attrs || '').split(';'));
-
-      const orderedKeys = [];
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 3; c++) {
-          if (set[c][r]) orderedKeys.push(set[c][r]);
-        }
-      }
-
-      document.getElementById('attrGrid').innerHTML = orderedKeys.map(k => {
-        const val = p[k] ?? '';
-        const meta = p.attrMeta?.[k];
-        const col = meta?.boxColor || 'gray';
-        const suspect = !val || (meta && !checkColorNumberMatch(col, Number(val)));
-        return `
-          <div class="attr-cell ${suspect ? 'suspect' : ''}">
-            <label>
-              <span class="${keySet.has(k) ? 'key-tag' : ''}">${k}</span>
-              <span class="dot c-${col}"></span>
-            </label>
-            <input type="number" min="1" max="20" id="attr_${k}" value="${val}" />
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function confirmCurrentPlayer() {
-      const list = getSnapshotPlayers();
-      if (!list.length) return;
-      const p = list[state.verifyIndex];
-
-      p.name = document.getElementById('f_name').value.trim();
-      p.dob = document.getElementById('f_dob').value.trim();
-      p.age = document.getElementById('f_age').value.trim();
-      p.nationality = document.getElementById('f_nationality').value.trim();
-      p.club = document.getElementById('f_club').value.trim();
-      p.league = document.getElementById('f_league').value.trim();
-      p.squad_status = document.getElementById('f_squad_status').value.trim();
-      p.player_type = document.getElementById('f_player_type').value.trim();
-      p.stars = parseFloat(document.getElementById('f_stars').value) || 0;
-
-      const footParts = document.getElementById('f_foot_combo').value.split('|');
-      p.foot = (footParts[0] || '').trim();
-      if (footParts[1]) {
-        const cols = footParts[1].split('/');
-        p.foot_left_color = (cols[0] || '').trim();
-        p.foot_right_color = (cols[1] || '').trim();
-      }
-
-      p.value_text = document.getElementById('f_value_text').value.trim();
-      p.value_gbp = parseMoneyGBP(p.value_text);
-      p.wage_text = document.getElementById('f_wage_text').value.trim();
-      p.wage_gbp = parseMoneyGBP(p.wage_text);
-      p.contract_expiry = document.getElementById('f_contract_expiry').value.trim();
-      p.natural_pos = document.getElementById('f_natural_pos').value.trim();
-      p.recommended_role = document.getElementById('f_recommended_role').value.trim();
-      p.viewed_role = document.getElementById('f_viewed_role').value.trim();
-      p.traits = document.getElementById('f_traits').value.trim();
-      p.positions_map = document.getElementById('f_positions_map').value.trim();
-      p.condition_pct = document.getElementById('f_condition_pct').value.trim();
-      p.morale = document.getElementById('f_morale').value.trim();
-      p.form = document.getElementById('f_form').value.trim();
-      p.avg_rating = document.getElementById('f_avg_rating').value.trim();
-
-      ALL_ATTR_KEYS.forEach(k => {
-        const el = document.getElementById('attr_' + k);
-        if (el) {
-          const num = parseInt(el.value, 10);
-          p[k] = isNaN(num) ? '' : num;
-          // 확정된 값을 바탕으로 브라우저 내 숫자 템플릿 자가 학습
-          if (num >= 1 && num <= 20 && p.attrMeta?.[k]?.vec) {
-            state.templates[num] = p.attrMeta[k].vec;
-          }
-        }
-      });
-
-      p.verified = true;
-      recomputeFlags(p);
-      await saveState();
-      renderAll();
-      showToast(`${p.name} 저장 완료!`);
-      if (state.verifyIndex < list.length - 1) {
-        state.verifyIndex++;
-        renderVerify();
-      } else {
-        renderVerify();
-      }
-    }
-
-    async function deleteCurrentPlayer() {
-      const list = getSnapshotPlayers();
-      if (!list.length) return;
-      const target = list[state.verifyIndex];
-      state.players = state.players.filter(x => x.id !== target.id);
-      await saveState();
-      renderAll();
-      renderVerify();
-    }
-
-    function prevPlayer() { state.verifyIndex--; renderVerify(); }
-    function nextPlayer() { state.verifyIndex++; renderVerify(); }
-    function switchVerifyImage() {
-      state.verifyImgType = state.verifyImgType === 'profile' ? 'positions' : 'profile';
-      renderVerify();
-    }
-    function appendGKTrait(t) {
-      const el = document.getElementById('f_traits');
-      const cur = el.value.trim();
-      el.value = cur ? `${cur};${t}` : t;
-    }
-    function toggleZoom() {
-      document.getElementById('imgViewer').classList.toggle('zoomed');
-    }
-
-    // === 8. 선수단 목록 & CSV 내보내기 ===
-    function renderSquadTable() {
-      const q = (document.getElementById('squadSearch').value || '').toLowerCase();
-      const list = getSnapshotPlayers().filter(p =>
-        p.name.toLowerCase().includes(q) || (p.natural_pos || '').toLowerCase().includes(q)
-      );
-      document.getElementById('squadTbody').innerHTML = list.map((p, idx) => `
-        <tr>
-          <td>${p.verified ? '✅' : '🟡'}</td>
-          <td><strong>${p.name}</strong></td>
-          <td>${p.age}</td>
-          <td>${p.natural_pos}</td>
-          <td>${p.stars}</td>
-          <td>${p.value_text}</td>
-          <td><button style="padding:4px 8px;font-size:0.76rem;" onclick="openVerifyById('${p.id}')">수정</button></td>
-        </tr>
-      `).join('');
-    }
-
-    function openVerifyById(id) {
-      const list = getSnapshotPlayers();
-      const idx = list.findIndex(p => p.id === id);
-      if (idx >= 0) {
-        state.verifyIndex = idx;
-        goTab('verify');
-      }
-    }
-
-    function buildCSVString() {
-      const list = getSnapshotPlayers();
-      const escape = (v) => {
-        const s = v === null || v === undefined ? '' : String(v);
-        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-      };
-      const lines = [CSV_COLUMNS.join(',')];
-      for (const p of list) {
-        lines.push(CSV_COLUMNS.map(col => escape(p[col])).join(','));
-      }
-      return lines.join('\n');
-    }
-
-    function renderExportPreview() {
-      document.getElementById('csvPreview').value = buildCSVString();
-    }
-
-    function downloadCSV() {
-      const s = getActiveSnapshot();
-      const csv = '\uFEFF' + buildCSVString();
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      const safeLabel = (s.label || 'snapshot').replace(/\s+/g, '_');
-      a.href = URL.createObjectURL(blob);
-      a.download = `FMM27_Notts_${safeLabel}_${s.gameDate || 'export'}.csv`;
-      a.click();
-    }
-
-    async function copyCSV() {
-      await navigator.clipboard.writeText(buildCSVString());
-      showToast('CSV 내용이 클립보드에 복사되었습니다');
-    }
-
-    function exportBackupJSON() {
-      const cleanPlayers = state.players.map(({ profileImg, posImg, ...rest }) => rest);
-      const payload = JSON.stringify({ ...state, players: cleanPlayers }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `FMM27_Scanner_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function importBackupJSON(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (parsed.snapshots && parsed.players) {
-            state = { ...state, ...parsed };
-            await saveState();
-            renderAll();
-            showToast('백업 데이터가 복원되었습니다');
-          }
-        } catch (err) {
-          alert('올바른 백업 JSON 파일이 아닙니다.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    // === 9. 초기화 및 Web Share Target 수신 ===
-    window.addEventListener('DOMContentLoaded', async () => {
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      }
-      await initDB();
-      await loadState();
-      getActiveSnapshot();
-      renderAll();
-
-      // 갤러리에서 공유로 들어온 이미지 처리
-      const params = new URLSearchParams(location.search);
-      if (params.get('shared') === '1' && 'caches' in window) {
-        try {
-          const cache = await caches.open('fmm27-shared-files');
-          const keys = await cache.keys();
-          if (keys.length) {
-            const files = [];
-            for (const req of keys) {
-              const res = await cache.match(req);
-              const blob = await res.blob();
-              const fname = decodeURIComponent(res.headers.get('X-File-Name') || 'shared.jpg');
-              files.push(new File([blob], fname, { type: blob.type }));
-              await cache.delete(req);
-            }
-            goTab('import');
-            await handleFiles(files);
-          }
-          history.replaceState({}, '', './');
-        } catch (e) {}
-      }
-    });
-
-    let deferredInstallPrompt = null;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const btn = document.getElementById('installAppBtn');
-      if (btn) btn.classList.remove('hidden');
-    });
-    async function triggerInstallPrompt() {
-      if (!deferredInstallPrompt) {
-        showToast('브라우저 메뉴(⋮)에서 "홈 화면에 추가 / 앱 설치"를 눌러주세요');
-        return;
-      }
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      document.getElementById('installAppBtn')?.classList.add('hidden');
-    }
-    window.addEventListener('appinstalled', () => {
-      showToast('FMM27 선수 스캐너가 설치되었습니다!');
-    });
-
-  </script>
+  <div id="modal-snapshot" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4">
+      <h3 class="text-base font-bold text-white">새 시즌 스냅샷</h3>
+      <div class="space-y-3 text-xs">
+        <div><label class="block text-slate-400 mb-1">이름 (예: 2026-27 종료)</label>
+          <input id="modal-label" type="text" value="2026-27 시작" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold" /></div>
+        <div><label class="block text-slate-400 mb-1">게임 내 날짜 (YYYY-MM-DD, 사진에서 읽으면 자동으로 바뀜)</label>
+          <input id="modal-date" type="text" value="2026-07-21" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white" /></div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">취소</button>
+        <button id="modal-create" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">만들기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="scanner-core.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
